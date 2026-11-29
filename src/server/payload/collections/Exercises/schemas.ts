@@ -9,7 +9,8 @@ export type ContentData = import('./types').ContentData
 import { AxisSpecV1Schema } from '@/infra/contracts/graphics/axis.v1'
 import { GeometrySpecV1Schema } from '@/infra/contracts/graphics/geometry.v1'
 import { GuidedExplanationV1Schema } from '@/infra/contracts/guided-explanation/v1'
-import { isSolvableLinear } from './linearEquation'
+import { analyzeEquation } from '@/infra/math/equation/equation_analysis'
+import { equationSourceOf } from '@/infra/math/equation/equation_source'
 
 // ---------------------------------
 // Zod: Inline Rich Text (NO id)
@@ -390,6 +391,7 @@ export const QuestionEquationBlockSchema = z
     mode: z.enum(['steps', 'dynamic']).optional(),
     equation: EquationSidesSchema,
     steps: z.array(EquationStepSchema),
+    source: z.string().trim().min(1).max(300).optional(),
     linear: LinearEquationSchema.optional(),
     hint: InlineRichTextSchema.optional(),
     solution: InlineRichTextSchema.optional(),
@@ -404,11 +406,13 @@ export const QuestionEquationBlockSchema = z
       }
       return
     }
-    if (!block.linear || !isSolvableLinear(block.linear)) {
+    const source = equationSourceOf(block)
+    const analysis = source ? analyzeEquation(source) : null
+    if (!analysis?.ok) {
       ctx.addIssue({
         code: 'custom',
-        message: 'Dynamic equations need a ≠ c and must not already be solved',
-        path: ['linear'],
+        message: analysis ? analysis.error : 'Type the equation',
+        path: ['source'],
       })
     }
   })

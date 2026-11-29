@@ -3,7 +3,9 @@
  * Extracts block context into a structured user prompt
  */
 import type { ContentBlock } from '@/server/payload/collections/Exercises/types'
-import { fractionLatex, solveLinear } from '@/server/payload/collections/Exercises/linearEquation'
+import { solveEquation } from '@/infra/math/equation/equation_analysis'
+import { fractionLatex } from '@/infra/math/equation/equation_fraction'
+import { dynamicEquationOf } from '@/infra/math/equation/equation_source'
 
 export interface SupportPromptInput {
   block: ContentBlock
@@ -91,9 +93,10 @@ function extractAnswerText(block: ContentBlock): string {
   }
 
   if (block.type === 'question_equation') {
-    if (block.mode === 'dynamic' && block.linear) {
-      const x = fractionLatex(solveLinear(block.linear))
-      return `Equation: ${block.equation.left} = ${block.equation.right}. Solution: x = ${x}`
+    const start = block.mode === 'dynamic' ? dynamicEquationOf(block) : null
+    const x = start && solveEquation(start)
+    if (x) {
+      return `Equation: ${block.equation.left} = ${block.equation.right}. Solution: x = ${fractionLatex(x)}`
     }
     const steps = block.steps
       .map((step) => {

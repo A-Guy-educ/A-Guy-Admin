@@ -301,6 +301,7 @@
     "equationNoteClear": "Try cancelling the number next to x, or the x term on the other side.",
     "equationCheckTitle": "Check: substitute into the original equation",
     "equationCheckHolds": "The equality holds, so this is the solution!",
+    "equationOpCollect": "Combine like terms",
     "matchingInstruction": "Click an item on the left, then click its match on the right",
     "matchingColumnA": "Column A",
     "matchingColumnB": "Column B",

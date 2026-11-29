@@ -12,7 +12,9 @@ import type {
   UserAnswer,
   CheckResult,
 } from '../types'
-import { applyOperations, getSolution } from '@/server/payload/collections/Exercises/linearEquation'
+import { applyOperations } from '@/infra/math/equation/equation_apply'
+import { getSolution } from '@/infra/math/equation/equation_solver'
+import { dynamicEquationOf } from '@/infra/math/equation/equation_source'
 
 export interface AnswerErrorMessages {
   invalidAnswerType: string
@@ -114,8 +116,9 @@ function isEquationSolved(
   answer: Extract<UserAnswer, { type: 'equation' }>,
 ): boolean {
   if (question.mode !== 'dynamic') return answer.completedSteps >= question.steps.length
-  if (!question.linear) return false
-  return getSolution(applyOperations(question.linear, answer.operations ?? [])) !== null
+  const start = dynamicEquationOf(question)
+  const final = start && applyOperations(start, answer.operations ?? [])
+  return !!final && getSolution(final) !== null
 }
 
 /**
