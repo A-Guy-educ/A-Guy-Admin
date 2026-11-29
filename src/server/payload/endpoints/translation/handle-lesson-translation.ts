@@ -8,7 +8,8 @@ import type { PayloadRequest } from 'payload'
 import type { Logger } from 'pino'
 
 import type { ContentLocale } from '@/server/payload/fields/contentLocale'
-import { translateText } from '@/infra/llm/services/content-translation-service'
+import type { TranslationEngine } from './translation-schema'
+import { translateTextWithEngine } from './translation-engine'
 import { handleExerciseTranslation } from './handle-exercise-translation'
 
 interface LessonTranslationInput {
@@ -17,6 +18,7 @@ interface LessonTranslationInput {
   targetChapterId: string
   includeExercises: boolean
   promptId?: string
+  engine: TranslationEngine
 }
 
 interface TranslatedExercise {
@@ -31,10 +33,10 @@ export async function handleLessonTranslation(
   reqLogger: Logger,
 ) {
   const { payload } = req
-  const { lessonId, targetLocale, targetChapterId, includeExercises, promptId } = input
+  const { lessonId, targetLocale, targetChapterId, includeExercises, promptId, engine } = input
 
   try {
-    reqLogger.info({ lessonId, targetLocale }, 'Starting lesson translation')
+    reqLogger.info({ lessonId, targetLocale, engine }, 'Starting lesson translation')
 
     const source = await payload.findByID({
       collection: 'lessons',
@@ -55,7 +57,8 @@ export async function handleLessonTranslation(
       )
     }
 
-    const [translatedTitle] = await translateText(
+    const [translatedTitle] = await translateTextWithEngine(
+      engine,
       [source.title],
       sourceLocale,
       targetLocale,
@@ -109,6 +112,7 @@ export async function handleLessonTranslation(
             targetLocale,
             targetLessonId: newLesson.id,
             promptId,
+            engine,
           },
           reqLogger,
         )

@@ -52,6 +52,7 @@ export async function translateContentEndpoint(
         targetLocale: input.targetLocale,
         targetLessonId: input.targetLessonId,
         promptId: input.promptId,
+        engine: input.engine,
       },
       reqLogger,
     )
@@ -66,6 +67,7 @@ export async function translateContentEndpoint(
         targetChapterId: input.targetChapterId,
         includeExercises: input.includeExercises,
         promptId: input.promptId,
+        engine: input.engine,
       },
       reqLogger,
     )
@@ -79,6 +81,7 @@ export async function translateContentEndpoint(
         targetLocale: input.targetLocale,
         targetCourseId: input.targetCourseId,
         promptId: input.promptId,
+        engine: input.engine,
       },
       reqLogger,
     )
@@ -91,6 +94,7 @@ export async function translateContentEndpoint(
         courseId: input.courseId,
         targetLocale: input.targetLocale,
         promptId: input.promptId,
+        engine: input.engine,
       },
       reqLogger,
     )
