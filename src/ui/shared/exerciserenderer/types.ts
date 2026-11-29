@@ -16,7 +16,7 @@ import type {
   SvgHotspot,
   MediaBlock,
 } from '@/server/payload/collections/Exercises/types'
-import type { EquationOperation } from '@/server/payload/collections/Exercises/linearEquation'
+import type { EquationOperation } from '@/infra/math/equation/equation_types'
 
 export type {
   EquationStep,

@@ -1,6 +1,8 @@
 import React from 'react'
 import type { QuestionEquationBlock } from '@/server/payload/collections/Exercises/types'
-import { fractionLatex, solveLinear } from '@/server/payload/collections/Exercises/linearEquation'
+import { solveEquation } from '@/infra/math/equation/equation_analysis'
+import { fractionLatex } from '@/infra/math/equation/equation_fraction'
+import { dynamicEquationOf } from '@/infra/math/equation/equation_source'
 import { MathMarkdown } from '@/ui/shared/primitives/MathMarkdown'
 import { RichTextDocView } from './RichTextDocView'
 
@@ -13,6 +15,12 @@ interface EquationQuestionDocViewProps {
  * each step's correct option and the line it produces. Dynamic mode has no
  * authored steps, so it shows the solution instead.
  */
+function dynamicSolution(block: QuestionEquationBlock): string | null {
+  const start = block.mode === 'dynamic' ? dynamicEquationOf(block) : null
+  const x = start && solveEquation(start)
+  return x ? fractionLatex(x) : null
+}
+
 export const EquationQuestionDocView: React.FC<EquationQuestionDocViewProps> = ({ block }) => (
   <div className="studio-doc-question">
     {block.prompt.value.trim() && (
@@ -23,10 +31,9 @@ export const EquationQuestionDocView: React.FC<EquationQuestionDocViewProps> = (
     <div dir="ltr">
       <MathMarkdown content={`$${block.equation.left} = ${block.equation.right}$`} />
     </div>
-    {block.mode === 'dynamic' && block.linear ? (
+    {block.mode === 'dynamic' ? (
       <div dir="ltr">
-        Dynamic steps →{' '}
-        <MathMarkdown content={`$x = ${fractionLatex(solveLinear(block.linear))}$`} />
+        Dynamic steps → <MathMarkdown content={`$x = ${dynamicSolution(block) ?? '?'}$`} />
       </div>
     ) : (
       <ol className="studio-doc-matching" dir="ltr">

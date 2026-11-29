@@ -55,11 +55,10 @@ export function EquationQuestion({ question, answer, onChange, t }: EquationQues
     </div>
   )
 
-  if (question.mode === 'dynamic' && question.linear) {
+  if (question.mode === 'dynamic') {
     return (
       <DynamicEquationQuestion
         question={question}
-        linear={question.linear}
         answer={answer}
         onChange={onChange}
         t={t}

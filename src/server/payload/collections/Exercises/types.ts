@@ -238,7 +238,7 @@ export interface EquationStep {
   result: EquationSides // The equation after the correct option
 }
 
-/** Integer coefficients of `a·x + b = c·x + d`. */
+/** Legacy dynamic input: integer coefficients of `a·x + b = c·x + d`. */
 export interface LinearEquation {
   a: number
   b: number
@@ -248,8 +248,10 @@ export interface LinearEquation {
 
 /**
  * `steps` (default): the author writes every step's options and result.
- * `dynamic`: options are generated from `linear` after every choice until x is
- * isolated; `equation` mirrors `linear` and `steps` is unused.
+ * `dynamic`: the author types the equation (`source`, LaTeX or plain text);
+ * options are generated after every choice until x is isolated. `equation`
+ * mirrors `source` and `steps` is unused. Older dynamic blocks have `linear`
+ * instead of `source`.
  */
 export type EquationMode = 'steps' | 'dynamic'
 
@@ -260,6 +262,7 @@ export interface QuestionEquationBlock {
   mode?: EquationMode
   equation: EquationSides
   steps: EquationStep[]
+  source?: string
   linear?: LinearEquation
   hint?: InlineRichText
   solution?: InlineRichText

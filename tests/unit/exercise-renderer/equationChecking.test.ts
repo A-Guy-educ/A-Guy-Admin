@@ -7,7 +7,7 @@ import {
 import { ExerciseBlockDefaults } from '@/server/payload/collections/Exercises/defaults'
 import { ContentBlockSchema } from '@/server/payload/collections/Exercises/schemas'
 import type { QuestionEquationBlock } from '@/server/payload/collections/Exercises/types'
-import type { EquationOperation } from '@/server/payload/collections/Exercises/linearEquation'
+import type { EquationOperation } from '@/infra/math/equation/equation_types'
 
 const MESSAGES = {
   invalidAnswerType: 'Invalid answer type',
@@ -103,6 +103,12 @@ describe('dynamic mode', () => {
     ...block,
     mode: 'dynamic',
     steps: [],
+    source: '2x + 3 - x = 5 + 3',
+  }
+  const legacy: QuestionEquationBlock = {
+    ...block,
+    mode: 'dynamic',
+    steps: [],
     linear: { a: 2, b: 3, c: 1, d: 8 },
   }
   const answerWith = (operations: EquationOperation[]) => ({
@@ -110,31 +116,38 @@ describe('dynamic mode', () => {
     completedSteps: operations.length,
     operations,
   })
+  const collect: EquationOperation = { kind: 'collect' }
   const minusX: EquationOperation = { kind: 'add_x', value: { n: -1, d: 1 } }
   const minus3: EquationOperation = { kind: 'add_number', value: { n: -3, d: 1 } }
   const plus4: EquationOperation = { kind: 'add_number', value: { n: 4, d: 1 } }
+  const minus4: EquationOperation = { kind: 'add_number', value: { n: -4, d: 1 } }
 
   it('is correct once the chosen operations isolate x, detours included', async () => {
     const solved = await checkQuestionAnswer(
       dynamic,
-      answerWith([plus4, minusX, minus3, { kind: 'add_number', value: { n: -4, d: 1 } }]),
+      answerWith([plus4, collect, minus4, minus3]),
       MESSAGES,
     )
-    const partial = await checkQuestionAnswer(dynamic, answerWith([minusX]), MESSAGES)
+    const partial = await checkQuestionAnswer(dynamic, answerWith([collect]), MESSAGES)
     expect(solved.isCorrect).toBe(true)
     expect(partial.isCorrect).toBe(false)
-    expect(isAutoGradedAnswer(dynamic, answerWith([minusX, minus3]))).toBe(true)
-    expect(isAutoGradedAnswer(dynamic, answerWith([minusX]))).toBe(false)
+    expect(isAutoGradedAnswer(dynamic, answerWith([collect, minus3]))).toBe(true)
+    expect(isAutoGradedAnswer(dynamic, answerWith([collect]))).toBe(false)
   })
 
-  it('validates the dynamic block', () => {
+  it('still grades blocks saved with integer coefficients', async () => {
+    const solved = await checkQuestionAnswer(legacy, answerWith([minusX, minus3]), MESSAGES)
+    expect(solved.isCorrect).toBe(true)
+    expect(ContentBlockSchema.safeParse(legacy).success).toBe(true)
+  })
+
+  it('validates the typed equation', () => {
     expect(ContentBlockSchema.safeParse(dynamic).success).toBe(true)
-    const noLinear = { ...dynamic, linear: undefined }
-    const noSolution = { ...dynamic, linear: { a: 2, b: 3, c: 2, d: 8 } }
-    const fractional = { ...dynamic, linear: { a: 1.5, b: 3, c: 1, d: 8 } }
-    expect(ContentBlockSchema.safeParse(noLinear).success).toBe(false)
-    expect(ContentBlockSchema.safeParse(noSolution).success).toBe(false)
-    expect(ContentBlockSchema.safeParse(fractional).success).toBe(false)
+    const invalid = ['', '2x + 3', 'x = 5', '2x = 2x + 1', 'x^2 = 4', '3(x - 2) = 1']
+    for (const source of invalid) {
+      expect(ContentBlockSchema.safeParse({ ...dynamic, source }).success, source).toBe(false)
+    }
+    expect(ContentBlockSchema.safeParse({ ...dynamic, source: undefined }).success).toBe(false)
   })
 
   it('still requires steps in steps mode', () => {
