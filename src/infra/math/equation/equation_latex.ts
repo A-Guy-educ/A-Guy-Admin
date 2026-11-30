@@ -54,7 +54,12 @@ function renderProduct(factors: Expr[], ctx: RenderContext): string {
   }
   return factors
     .map((factor, index) => {
-      const body = wrapped(factor, ctx, (f) => index > 0 && needsBracketsInProduct(f))
+      // A leading bracket needs its brackets too: (x + 1)(x + 2), not x + 1(x + 2).
+      const body = wrapped(
+        factor,
+        ctx,
+        (f) => f.type === 'sum' || (index > 0 && needsBracketsInProduct(f)),
+      )
       const explicit = factor.type === 'num' || (ctx.substitute && factor.type === 'var')
       return index === 0 ? body : `${explicit ? ' \\cdot ' : ''}${body}`
     })

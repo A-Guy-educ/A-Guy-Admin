@@ -65,6 +65,7 @@ function blockMapper(
     case 'question_table':
     case 'question_matching':
     case 'question_equation':
+    case 'question_algebra':
     case 'question_proof':
     case 'question_geometry':
     case 'question_axis':

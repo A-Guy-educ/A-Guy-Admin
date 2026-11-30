@@ -11,6 +11,7 @@ import type {
   LatexBlock,
   QuestionAxisBlock,
   QuestionEquationBlock,
+  QuestionAlgebraBlock,
   QuestionFreeResponseBlock,
   QuestionGeometryBlock,
   QuestionMatchingBlock,
@@ -21,6 +22,7 @@ import type {
   RichTextBlock,
   SvgBlock,
 } from '@/server/payload/collections/Exercises/types'
+import { ALGEBRA_TECHNIQUE_NAMES } from '@/infra/math/algebra/algebra_types'
 
 export interface MediaItem {
   id: string
@@ -122,6 +124,9 @@ function formatBlock(
     case 'question_equation':
       return formatEquationBlock(block as unknown as QuestionEquationBlock, index)
 
+    case 'question_algebra':
+      return formatAlgebraBlock(block as unknown as QuestionAlgebraBlock, index)
+
     case 'question_proof':
       return formatProofBlock(block as unknown as QuestionProofBlock, index)
 
@@ -194,6 +199,13 @@ function formatEquationBlock(block: QuestionEquationBlock, index: number): strin
   const hint = block.hint ? ` | Hint: ${truncateText(block.hint.value, 50)}` : ''
   const steps = block.mode === 'dynamic' ? 'dynamic steps' : `${block.steps.length} steps`
   return `${index}. [Question: Equation] ${prompt} | ${equation} | ${steps}${hint}`
+}
+
+function formatAlgebraBlock(block: QuestionAlgebraBlock, index: number): string {
+  const prompt = truncateText(block.prompt.value, 80)
+  const technique = ALGEBRA_TECHNIQUE_NAMES[block.technique]
+  const hint = block.hint ? ` | Hint: ${truncateText(block.hint.value, 50)}` : ''
+  return `${index}. [Question: Algebra, ${technique}] ${prompt} | ${block.source}${hint}`
 }
 
 function formatProofBlock(block: QuestionProofBlock, index: number): string {

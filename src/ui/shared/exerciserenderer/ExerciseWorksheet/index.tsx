@@ -19,6 +19,7 @@
  *   - question_table             -> Hebrew label + prompt + empty table grid
  *   - question_matching          -> Hebrew label + prompt + two columns of items
  *   - question_equation          -> Hebrew label + prompt + starting equation
+ *   - question_algebra           -> Hebrew label + prompt + starting expression
  *   - question_proof             -> Hebrew label + prompt + given + claim/reason table
  *
  * Side-by-side diagrams flip based on locale direction: text starts on the
@@ -39,6 +40,8 @@ import { AxisRenderer } from '../blocks/AxisRenderer'
 import { GraphWithPrompt } from '../blocks/GraphWithPrompt'
 import { MultiAxisRenderer } from '../blocks/MultiAxisRenderer'
 import { LatexBlockRenderer } from '../blocks/LatexBlockRenderer'
+import { algebraExpressionOf } from '@/infra/math/algebra/algebra_analysis'
+import { exprLatex } from '@/infra/math/equation/equation_latex'
 import { getMediaUrl } from '@/infra/utils/getMediaUrl'
 import { resolveViewport } from '@/infra/utils/graphics/viewport-utils'
 import { HEBREW_LETTERS } from '../constants'
@@ -53,6 +56,7 @@ import type {
   QuestionFreeResponseBlock,
   QuestionMatchingBlock,
   QuestionEquationBlock,
+  QuestionAlgebraBlock,
   QuestionMultiAxisBlock,
   QuestionProofBlock,
   QuestionSelectMcqBlock,
@@ -127,6 +131,7 @@ const LABELLED_QUESTION_TYPES = new Set([
   'question_table',
   'question_matching',
   'question_equation',
+  'question_algebra',
   'question_proof',
   'question_geometry',
   'question_axis',
@@ -314,6 +319,10 @@ function renderBlockContent({
     return <WorksheetEquation block={block as QuestionEquationBlock} />
   }
 
+  if (block.type === 'question_algebra') {
+    return <WorksheetAlgebra block={block as QuestionAlgebraBlock} />
+  }
+
   if (block.type === 'question_proof') {
     return <WorksheetProof block={block as QuestionProofBlock} />
   }
@@ -476,6 +485,23 @@ function WorksheetEquation({ block }: { block: QuestionEquationBlock }) {
       <PromptText prompt={block.prompt} />
       <LatexBlockRenderer
         block={{ id: block.id, type: 'latex', latex: `${left} = ${right}`, renderMode: 'block' }}
+      />
+    </div>
+  )
+}
+
+function WorksheetAlgebra({ block }: { block: QuestionAlgebraBlock }) {
+  const start = algebraExpressionOf(block)
+  return (
+    <div className="flex flex-col gap-3">
+      <PromptText prompt={block.prompt} />
+      <LatexBlockRenderer
+        block={{
+          id: block.id,
+          type: 'latex',
+          latex: start ? exprLatex(start) : block.source,
+          renderMode: 'block',
+        }}
       />
     </div>
   )

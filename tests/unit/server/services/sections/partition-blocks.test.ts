@@ -51,9 +51,10 @@ function questionFreeResponse(promptValue: string): ContentBlock {
 }
 
 describe('QUESTION_TYPES', () => {
-  it('includes the six anchor question types only', () => {
+  it('includes the seven anchor question types only', () => {
     expect([...QUESTION_TYPES].sort()).toEqual(
       [
+        'question_algebra',
         'question_equation',
         'question_free_response',
         'question_matching',

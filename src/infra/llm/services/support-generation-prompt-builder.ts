@@ -3,8 +3,11 @@
  * Extracts block context into a structured user prompt
  */
 import type { ContentBlock } from '@/server/payload/collections/Exercises/types'
+import { analyzeAlgebra } from '@/infra/math/algebra/algebra_analysis'
+import { ALGEBRA_TECHNIQUE_NAMES } from '@/infra/math/algebra/algebra_types'
 import { solveEquation } from '@/infra/math/equation/equation_analysis'
 import { fractionLatex } from '@/infra/math/equation/equation_fraction'
+import { exprLatex } from '@/infra/math/equation/equation_latex'
 import { dynamicEquationOf } from '@/infra/math/equation/equation_source'
 
 export interface SupportPromptInput {
@@ -105,6 +108,12 @@ function extractAnswerText(block: ContentBlock): string {
       })
       .join('; ')
     return `Equation: ${block.equation.left} = ${block.equation.right}. Steps: ${steps}`
+  }
+
+  if (block.type === 'question_algebra') {
+    const analysis = analyzeAlgebra(block.source, block.technique)
+    const result = analysis.ok ? ` = ${exprLatex(analysis.result)}` : ''
+    return `${ALGEBRA_TECHNIQUE_NAMES[block.technique]}: ${block.source}${result}`
   }
 
   if (block.type === 'question_proof') {
