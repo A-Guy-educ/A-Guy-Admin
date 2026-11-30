@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- feat(exercises): Add algebra technique block ([#821](https://github.com/A-Guy-educ/A-Guy-Admin/pull/821)) — @aguyshayb
 - feat(translation): Add DeepL machine translation engine to the Translate modal ([#819](https://github.com/A-Guy-educ/A-Guy-Admin/pull/819)) — @aguyshayb
 - feat(exercises): Free-type the dynamic equation ([#818](https://github.com/A-Guy-educ/A-Guy-Admin/pull/818)) — @aguyshayb
 - docs: Update admin-release skill for the current release flow ([#811](https://github.com/A-Guy-educ/A-Guy-Admin/pull/811)) — @aguyshayb
