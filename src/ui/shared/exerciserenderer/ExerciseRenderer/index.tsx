@@ -21,6 +21,7 @@ import type {
   QuestionTableBlock,
   QuestionMatchingBlock,
   QuestionEquationBlock,
+  QuestionAlgebraBlock,
   QuestionProofBlock,
   SvgBlock,
   MediaBlock,
@@ -47,6 +48,7 @@ import { FreeResponseQuestion } from '../questions/FreeResponseQuestion'
 import { TableQuestion } from '../questions/TableQuestion'
 import { MatchingQuestion } from '../questions/MatchingQuestion'
 import { EquationQuestion } from '../questions/EquationQuestion'
+import { AlgebraQuestion } from '../questions/AlgebraQuestion'
 import { ProofQuestion } from '../questions/ProofQuestion'
 import { QuestionCard } from '../components/QuestionCard'
 import { HelpSystem } from '../components/HelpSystem'
@@ -167,6 +169,7 @@ export function ExerciseRenderer({
       block.type === 'question_table' ||
       block.type === 'question_matching' ||
       block.type === 'question_equation' ||
+      block.type === 'question_algebra' ||
       block.type === 'question_proof',
   ) as QuestionBlock[]
 
@@ -667,6 +670,7 @@ export function ExerciseRenderer({
                 block.type === 'question_table' ||
                 block.type === 'question_matching' ||
                 block.type === 'question_equation' ||
+                block.type === 'question_algebra' ||
                 block.type === 'question_proof'
               ) {
                 questionIndex++
@@ -685,12 +689,13 @@ export function ExerciseRenderer({
               const checked = hasChecked[question.id] || false
               const disabled = checked && checkResult?.isCorrect
 
-              // True/False, Table, Equation and Proof questions don't use the generic check button
+              // True/False, Table, Equation, Algebra and Proof questions don't use the generic check button
               const showCheckButton =
                 showCheckAnswer &&
                 !(question.type === 'question_select' && question.variant === 'true_false') &&
                 question.type !== 'question_table' &&
                 question.type !== 'question_equation' &&
+                question.type !== 'question_algebra' &&
                 question.type !== 'question_proof'
 
               // Help system for this question (always shown — AI fallback when no backend content)
@@ -797,6 +802,14 @@ export function ExerciseRenderer({
                   {question.type === 'question_equation' && (
                     <EquationQuestion
                       question={question as QuestionEquationBlock}
+                      answer={answer}
+                      onChange={(ans) => handleAnswerChange(question.id, ans)}
+                      t={t}
+                    />
+                  )}
+                  {question.type === 'question_algebra' && (
+                    <AlgebraQuestion
+                      question={question as QuestionAlgebraBlock}
                       answer={answer}
                       onChange={(ans) => handleAnswerChange(question.id, ans)}
                       t={t}

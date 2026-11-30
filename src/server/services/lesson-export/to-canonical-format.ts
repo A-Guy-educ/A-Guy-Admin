@@ -286,6 +286,7 @@ function extractQuestionContent(block: ContentBlock): QuestionContent | null {
         answer: undefined,
       }
     case 'question_equation':
+    case 'question_algebra':
     case 'question_proof':
       return {
         prompt: block.prompt,

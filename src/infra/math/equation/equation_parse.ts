@@ -107,3 +107,13 @@ export function parseEquation(source: string): Equation {
   if (!left.length || !right.length) throw new EquationParseError('Both sides need a value')
   return { left: parseTokens(left), right: parseTokens(right) }
 }
+
+/** Parse a typed expression without "=", for the algebra techniques. */
+export function parseExpression(source: string): Expr {
+  const tokens = tokenize(source)
+  if (!tokens.length) throw new EquationParseError('Type an expression')
+  if (tokens.some((token) => token.t === 'op' && token.v === '=')) {
+    throw new EquationParseError('Type an expression without "="')
+  }
+  return parseTokens(tokens)
+}

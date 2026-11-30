@@ -9,6 +9,8 @@ export type ContentData = import('./types').ContentData
 import { AxisSpecV1Schema } from '@/infra/contracts/graphics/axis.v1'
 import { GeometrySpecV1Schema } from '@/infra/contracts/graphics/geometry.v1'
 import { GuidedExplanationV1Schema } from '@/infra/contracts/guided-explanation/v1'
+import { analyzeAlgebra } from '@/infra/math/algebra/algebra_analysis'
+import { ALGEBRA_TECHNIQUES } from '@/infra/math/algebra/algebra_types'
 import { analyzeEquation } from '@/infra/math/equation/equation_analysis'
 import { equationSourceOf } from '@/infra/math/equation/equation_source'
 
@@ -414,6 +416,29 @@ export const QuestionEquationBlockSchema = z
         message: analysis ? analysis.error : 'Type the equation',
         path: ['source'],
       })
+    }
+  })
+
+// ---------------------------------
+// Zod: Question Algebra Block Schema
+// ---------------------------------
+export const QuestionAlgebraBlockSchema = z
+  .object({
+    id: z.string().min(1),
+    type: z.literal('question_algebra'),
+    prompt: InlineRichTextSchema,
+    technique: z.enum(ALGEBRA_TECHNIQUES),
+    source: z.string().trim().min(1).max(300),
+    hint: InlineRichTextSchema.optional(),
+    solution: InlineRichTextSchema.optional(),
+    fullSolution: InlineRichTextSchema.optional(),
+    showNotebook: z.boolean().optional(),
+  })
+  .strict()
+  .superRefine((block, ctx) => {
+    const analysis = analyzeAlgebra(block.source, block.technique)
+    if (!analysis.ok) {
+      ctx.addIssue({ code: 'custom', message: analysis.error, path: ['source'] })
     }
   })
 
@@ -849,6 +874,7 @@ export const ContentBlockSchema = z.discriminatedUnion('type', [
   QuestionTableBlockSchema,
   QuestionMatchingBlockSchema,
   QuestionEquationBlockSchema,
+  QuestionAlgebraBlockSchema,
   QuestionProofBlockSchema,
   SvgBlockSchema,
   QuestionGeometryBlockSchema,

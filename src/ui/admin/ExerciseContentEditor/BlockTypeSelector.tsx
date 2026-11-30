@@ -6,6 +6,7 @@ import {
   Code,
   Edit3,
   Equal,
+  Parentheses,
   ListChecks,
   FileText,
   Image as ImageIcon,
@@ -92,6 +93,12 @@ export const BlockTypeSelector: React.FC<BlockTypeSelectorProps> = ({
       label: 'Equation',
       description: 'Solve an equation step by step, choosing an operation for both sides',
       icon: <Equal size={20} />,
+    },
+    {
+      type: 'question_algebra',
+      label: 'Algebra technique',
+      description: 'Open brackets, take out a common factor or reduce a fraction, line by line',
+      icon: <Parentheses size={20} />,
     },
     {
       type: 'question_proof',

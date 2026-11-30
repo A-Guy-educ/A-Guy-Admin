@@ -38,7 +38,7 @@ function uniqueValid(eq: Equation, ops: EquationOperation[]): EquationOperation[
 }
 
 /** Deterministic PRNG so server and client render the same options. */
-function seededRandom(seed: string): () => number {
+export function seededRandom(seed: string): () => number {
   let h = 2166136261
   for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619)
   return () => {
@@ -49,7 +49,7 @@ function seededRandom(seed: string): () => number {
   }
 }
 
-function shuffle<T>(items: readonly T[], random: () => number): T[] {
+export function shuffle<T>(items: readonly T[], random: () => number): T[] {
   return items
     .map((item) => ({ item, key: random() }))
     .sort((x, y) => x.key - y.key)
