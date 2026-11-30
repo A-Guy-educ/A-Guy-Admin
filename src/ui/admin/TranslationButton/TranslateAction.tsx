@@ -3,7 +3,7 @@
 import React, { useState } from 'react'
 import { useDocumentInfo } from '@payloadcms/ui'
 import { useTranslation } from './useTranslation'
-import { TranslationModal } from './TranslationModal'
+import { TranslationModal, type TranslationEngine } from './TranslationModal'
 
 interface TranslateActionProps {
   collectionSlug: 'courses' | 'chapters' | 'lessons' | 'exercises'
@@ -18,6 +18,7 @@ export const TranslateAction: React.FC<TranslateActionProps> = ({ collectionSlug
 
   const handleTranslate = (params: {
     targetLocale: string
+    engine: TranslationEngine
     promptId?: string
     targetCourseId?: string
     targetChapterId?: string
@@ -28,6 +29,7 @@ export const TranslateAction: React.FC<TranslateActionProps> = ({ collectionSlug
         scope: 'course',
         courseId: id,
         targetLocale: params.targetLocale,
+        engine: params.engine,
         promptId: params.promptId,
       })
     } else if (collectionSlug === 'chapters') {
@@ -37,6 +39,7 @@ export const TranslateAction: React.FC<TranslateActionProps> = ({ collectionSlug
         chapterId: id,
         targetLocale: params.targetLocale,
         targetCourseId: params.targetCourseId,
+        engine: params.engine,
         promptId: params.promptId,
       })
     } else if (collectionSlug === 'lessons') {
@@ -47,6 +50,7 @@ export const TranslateAction: React.FC<TranslateActionProps> = ({ collectionSlug
         targetLocale: params.targetLocale,
         targetChapterId: params.targetChapterId,
         includeExercises: true,
+        engine: params.engine,
         promptId: params.promptId,
       })
     } else if (collectionSlug === 'exercises') {
@@ -56,6 +60,7 @@ export const TranslateAction: React.FC<TranslateActionProps> = ({ collectionSlug
         exerciseId: id,
         targetLocale: params.targetLocale,
         targetLessonId: params.targetLessonId,
+        engine: params.engine,
         promptId: params.promptId,
       })
     }

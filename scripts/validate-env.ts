@@ -123,6 +123,12 @@ const OPTIONAL_VARS = [
     placeholders: ['your-gemini-api-key-here'],
   },
   {
+    name: 'DEEPL_API_KEY',
+    description: 'DeepL API Key (machine translation engine in the Translate modal)',
+    example: 'your-deepl-api-key-here',
+    placeholders: ['your-deepl-api-key-here'],
+  },
+  {
     name: 'BLOB_READ_WRITE_TOKEN',
     description: 'Vercel Blob Storage token',
     example: 'vercel_blob_XXXX',
