@@ -18,7 +18,7 @@ export type AlgebraAnalysis =
 const STUCK: Record<AlgebraTechnique, string> = {
   expand: 'The solver cannot open these brackets yet',
   factor: 'The solver cannot factor this one yet',
-  reduce: 'This needs more than a common factor to reduce (like x² − 4), not supported yet',
+  reduce: 'This needs a factoring the solver does not know yet (no whole roots)',
 }
 
 function parsed(source: string): Expr | string {

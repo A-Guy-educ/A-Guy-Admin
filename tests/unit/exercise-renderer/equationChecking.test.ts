@@ -143,7 +143,7 @@ describe('dynamic mode', () => {
 
   it('validates the typed equation', () => {
     expect(ContentBlockSchema.safeParse(dynamic).success).toBe(true)
-    const invalid = ['', '2x + 3', 'x = 5', '2x = 2x + 1', 'x^2 = 4', '3(x - 2) = 1']
+    const invalid = ['', '2x + 3', 'x = 5', '2x = 2x + 1', 'x^2 = 2', 'x^2 + 4 = 0']
     for (const source of invalid) {
       expect(ContentBlockSchema.safeParse({ ...dynamic, source }).success, source).toBe(false)
     }

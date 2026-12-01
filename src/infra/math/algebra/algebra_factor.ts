@@ -1,6 +1,7 @@
 /**
- * Taking out a common factor: 6x² + 9x → 3x(2x + 3). Finished when the terms
- * inside the bracket have nothing left in common.
+ * Factoring: take out a common factor, 6x² + 9x → 3x(2x + 3), and split
+ * quadratic brackets, x² − 4 → (x − 2)(x + 2), x² − 6x + 9 → (x − 3)².
+ * Finished when no bracket can be factored further.
  */
 import { abs, div, frac, isInteger, isOne, isZero } from '@/infra/math/equation/equation_fraction'
 import { exprLatex } from '@/infra/math/equation/equation_latex'
@@ -17,27 +18,44 @@ import {
   splitTerm,
   wholeTerms,
 } from './algebra_terms'
-import type { AlgebraRule, MistakeReason } from './algebra_types'
+import { quadraticMistakes, splitQuadratic } from './algebra_quadratic'
+import type { AlgebraMistake, AlgebraMove, AlgebraRule, MistakeReason } from './algebra_types'
 
-/** A coefficient times one bracket of whole-number terms; a plain sum has coefficient 1. */
+/** A coefficient times one bracket of whole-number terms. */
 export interface Factored {
   outer: Monomial
   inner: Monomial[]
 }
 
-export function factoredView(e: Expr): Factored | null {
-  const split = splitTerm(e)
-  if (!split || split.brackets.length !== 1 || !isInteger(split.outer.coef)) return null
-  const inner = wholeTerms(split.brackets[0])
-  return inner && inner.length >= 2 ? { outer: split.outer, inner } : null
+/** A coefficient times brackets of whole-number terms; a plain sum is one bracket. */
+interface ProductView {
+  outer: Monomial
+  brackets: Monomial[][]
 }
 
-export const factoredExpr = ({ outer, inner }: Factored): Expr => scaled(outer, [bracket(inner)])
+function productView(e: Expr): ProductView | null {
+  const split = splitTerm(e)
+  if (!split?.brackets.length || !isInteger(split.outer.coef)) return null
+  const brackets = split.brackets.map(wholeTerms)
+  if (!brackets.every((b) => b !== null)) return null
+  return { outer: split.outer, brackets: brackets as Monomial[][] }
+}
 
-export const takeOut = (f: Factored, factor: Monomial): Factored => ({
-  outer: mulMono(f.outer, factor),
-  inner: f.inner.map((t) => divMono(t, factor)),
+const productExpr = ({ outer, brackets }: ProductView): Expr => scaled(outer, brackets.map(bracket))
+
+/** Bracket j replaced by some brackets, with a new coefficient. */
+const replaced = (
+  view: ProductView,
+  j: number,
+  outer: Monomial,
+  inner: Monomial[][],
+): ProductView => ({
+  outer,
+  brackets: [...view.brackets.slice(0, j), ...inner, ...view.brackets.slice(j + 1)],
 })
+
+/** A bracket nothing more can come out of: no common factor, no quadratic split. */
+const isPrime = (b: Monomial[]) => b.length < 2 || (nothingInCommon(b) && !splitQuadratic(b))
 
 /** Whether the terms share no factor but 1 (whole numbers, no common x). */
 export function nothingInCommon(terms: Monomial[]): boolean {
@@ -112,35 +130,69 @@ export function takeOutMistakes(f: Factored): FactorSlip[] {
   return slips
 }
 
+/** Each bracket factored one step further: a common factor out, or a quadratic split. */
+function productMoves(view: ProductView): AlgebraMove[] {
+  return view.brackets.flatMap((b, j): AlgebraMove[] => {
+    const common = (b.length < 2 ? [] : factorChoices(b)).map(
+      (factor): AlgebraMove => ({
+        result: productExpr(
+          replaced(view, j, mulMono(view.outer, factor), [b.map((t) => divMono(t, factor))]),
+        ),
+        label: { kind: 'factor', factor: exprLatex(fromMonomial(factor)) },
+      }),
+    )
+    const split = splitQuadratic(b)
+    const quadratic: AlgebraMove[] = split
+      ? [
+          {
+            result: productExpr(replaced(view, j, view.outer, split.brackets)),
+            label: { kind: split.kind },
+          },
+        ]
+      : []
+    return [...common, ...quadratic]
+  })
+}
+
+function productMistakes(view: ProductView): AlgebraMistake[] {
+  return view.brackets.flatMap((b, j): AlgebraMistake[] => [
+    ...takeOutMistakes({ outer: view.outer, inner: b }).map(({ factored, reason }) => ({
+      result: productExpr(replaced(view, j, factored.outer, [factored.inner])),
+      reason,
+    })),
+    ...quadraticMistakes(b).map(({ brackets, reason }) => ({
+      result: productExpr(replaced(view, j, view.outer, brackets)),
+      reason,
+    })),
+  ])
+}
+
+/** Still the plain sum the author typed: coefficient 1, one bracket. */
+const isUnfactored = (view: ProductView) => isUnit(view.outer) && view.brackets.length === 1
+
 export const factorRule: AlgebraRule = {
   moves(e) {
-    const f = factoredView(e)
-    if (!f) return []
-    return factorChoices(f.inner).map((factor) => ({
-      result: factoredExpr(takeOut(f, factor)),
-      label: { kind: 'factor', factor: exprLatex(fromMonomial(factor)) },
-    }))
+    const view = productView(e)
+    return view ? productMoves(view) : []
   },
 
   mistakes(e) {
-    const f = factoredView(e)
-    if (!f) return []
-    return takeOutMistakes(f).map(({ factored, reason }) => ({
-      result: factoredExpr(factored),
-      reason,
-    }))
+    const view = productView(e)
+    return view ? productMistakes(view) : []
   },
 
   isDone(e) {
-    const f = factoredView(e)
-    return !!f && !isUnit(f.outer) && nothingInCommon(f.inner)
+    const view = productView(e)
+    return !!view && !isUnfactored(view) && view.brackets.every(isPrime)
   },
 
   check(e) {
     if (!polynomial(e)) return 'Only whole powers of x up to x⁴ (no roots or x in a denominator)'
-    const f = factoredView(e)
-    if (!f) return 'Type a sum of whole-number terms, like 6x + 9'
-    if (!factorChoices(f.inner).length) return 'These terms have no common factor'
+    const view = productView(e)
+    if (!view) return 'Type a sum of whole-number terms, like 6x + 9'
+    if (!productMoves(view).length) {
+      return 'Nothing to factor: no common factor, and not a difference of squares or a trinomial with whole roots'
+    }
     return null
   },
 }

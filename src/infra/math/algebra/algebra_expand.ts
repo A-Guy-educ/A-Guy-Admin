@@ -1,8 +1,9 @@
 /**
- * Opening brackets: multiply out one bracketed term at a time, then combine
- * like terms. Finished when no bracket is left and no two terms are alike.
+ * Opening brackets: multiply out one bracketed term at a time (or use a short
+ * multiplication formula), then combine like terms. Finished when no bracket
+ * is left and no two terms are alike.
  */
-import { abs, add, isOne } from '@/infra/math/equation/equation_fraction'
+import { abs, add, frac, fractionsEqual, isOne } from '@/infra/math/equation/equation_fraction'
 import {
   fromMonomial,
   polynomial,
@@ -62,6 +63,28 @@ function bracketedTerms(terms: Expr[]): Bracketed[] {
   })
 }
 
+export const hasBrackets = (e: Expr) => bracketedTerms(termsOf(e)).length > 0
+
+/**
+ * Every bracket multiplied out, nested ones too: 2(x + 1) − (x − 3) → 2x + 2 − x + 3,
+ * with the short formulas where they fit: (x + 3)² → x² + 6x + 9. Other like
+ * terms are left for a separate step.
+ */
+export function openAllBrackets(e: Expr): Expr {
+  let current = e
+  for (let round = 0; round < 10; round++) {
+    const terms = termsOf(current)
+    const [first] = bracketedTerms(terms)
+    const formula = first && formulaOf(first.split)
+    const out = formula
+      ? withOuter(first.split.outer, formulaTerms(formula))
+      : first && multiplyOut(first.split)
+    if (!first || !out) return current
+    current = replaceTerm(terms, first.index, out)
+  }
+  return current
+}
+
 /**
  * Like terms combined. With no brackets left the result reads from the highest
  * power down (−6 + 2x + 5 → 2x − 1); otherwise each total stands where its
@@ -117,8 +140,9 @@ function distributionMistakes(terms: Expr[], { index, split }: Bracketed): Algeb
         reason: 'wholeFactor',
       })
     }
-  } else {
-    // Only firsts and lasts: (x + 1)(x + 2) → x² + 2.
+  } else if (!formulaOf(split)) {
+    // Only firsts and lasts: (x + 1)(x + 2) → x² + 2. For (x + 3)² the formula
+    // slips explain the same line better.
     candidates.push({
       terms: [
         termTimes(
@@ -168,6 +192,70 @@ function collectMistakes(terms: Expr[]): AlgebraMistake[] {
   return out
 }
 
+type FormulaKind = 'squareFormula' | 'conjugateFormula'
+
+interface Formula {
+  kind: FormulaKind
+  a: Monomial
+  b: Monomial
+}
+
+const sameMono = (x: Monomial, y: Monomial) => x.power === y.power && fractionsEqual(x.coef, y.coef)
+
+/** (a ± b)² or (a + b)(a − b): two two-term brackets with the same first term. */
+function formulaOf({ brackets }: SplitTerm): Formula | null {
+  if (brackets.length !== 2 || brackets.some((terms) => terms.length !== 2)) return null
+  const monos = brackets.flat().map(monomialOf)
+  if (monos.some((m) => m === null)) return null
+  const [a, b, c, d] = monos as Monomial[]
+  if (!sameMono(a, c)) return null
+  if (sameMono(b, d)) return { kind: 'squareFormula', a, b }
+  return sameMono(b, negMono(d)) ? { kind: 'conjugateFormula', a, b } : null
+}
+
+const twice = (m: Monomial): Monomial => mulMono(m, { coef: frac(2), power: 0 })
+
+/** The formula's result: a² ± 2ab + b², or a² − b². */
+function formulaTerms({ kind, a, b }: Formula): Monomial[] {
+  const [a2, ab, b2] = [mulMono(a, a), mulMono(a, b), mulMono(b, b)]
+  return kind === 'squareFormula' ? [a2, twice(ab), b2] : [a2, negMono(b2)]
+}
+
+/** Typical formula slips: (x + 3)² → x² + 9 or x² + 3x + 9; (x + 2)(x − 2) → x² + 4. */
+function formulaSlips({
+  kind,
+  a,
+  b,
+}: Formula): Array<{ terms: Monomial[]; reason: MistakeReason }> {
+  const [a2, ab, b2] = [mulMono(a, a), mulMono(a, b), mulMono(b, b)]
+  if (kind === 'conjugateFormula') return [{ terms: [a2, b2], reason: 'sign' }]
+  return [
+    { terms: [a2, b2], reason: 'middleTerm' },
+    { terms: [a2, ab, b2], reason: 'middleTerm' },
+    { terms: [a2, negMono(twice(ab)), b2], reason: 'sign' },
+    { terms: [a2, twice(ab), negMono(b2)], reason: 'sign' },
+  ]
+}
+
+const withOuter = (outer: Monomial, terms: Monomial[]) =>
+  terms.map((t) => fromMonomial(mulMono(outer, t)))
+
+function formulaMoves(terms: Expr[], { index, split }: Bracketed): AlgebraMove[] {
+  const formula = formulaOf(split)
+  if (!formula) return []
+  const result = replaceTerm(terms, index, withOuter(split.outer, formulaTerms(formula)))
+  return [{ result, label: { kind: formula.kind } }]
+}
+
+function formulaMistakes(terms: Expr[], { index, split }: Bracketed): AlgebraMistake[] {
+  const formula = formulaOf(split)
+  if (!formula) return []
+  return formulaSlips(formula).map(({ terms: slip, reason }) => ({
+    result: replaceTerm(terms, index, withOuter(split.outer, slip)),
+    reason,
+  }))
+}
+
 const isFinished = (terms: Expr[]) => {
   const monos = terms.map(monomialOf)
   return monos.every((m) => m !== null) && !hasLikeTerms(monos as Monomial[])
@@ -176,9 +264,13 @@ const isFinished = (terms: Expr[]) => {
 export const expandRule: AlgebraRule = {
   moves(e) {
     const terms = termsOf(e)
-    const opened = bracketedTerms(terms).flatMap(({ index, split }): AlgebraMove[] => {
-      const out = multiplyOut(split)
-      return out ? [{ result: replaceTerm(terms, index, out), label: { kind: 'expand' } }] : []
+    // A formula, when the brackets fit one, comes before multiplying out term by term.
+    const opened = bracketedTerms(terms).flatMap((bracketed): AlgebraMove[] => {
+      const out = multiplyOut(bracketed.split)
+      const byTerms: AlgebraMove[] = out
+        ? [{ result: replaceTerm(terms, bracketed.index, out), label: { kind: 'expand' } }]
+        : []
+      return [...formulaMoves(terms, bracketed), ...byTerms]
     })
     const collected = collect(terms)
     return collected ? [...opened, { result: collected, label: { kind: 'collect' } }] : opened
@@ -187,7 +279,10 @@ export const expandRule: AlgebraRule = {
   mistakes(e) {
     const terms = termsOf(e)
     return [
-      ...bracketedTerms(terms).flatMap((b) => distributionMistakes(terms, b)),
+      ...bracketedTerms(terms).flatMap((b) => [
+        ...formulaMistakes(terms, b),
+        ...distributionMistakes(terms, b),
+      ]),
       ...collectMistakes(terms),
     ]
   },
@@ -198,7 +293,7 @@ export const expandRule: AlgebraRule = {
     if (!polynomial(e)) return 'Only whole powers of x up to x⁴ (no roots or x in a denominator)'
     const terms = termsOf(e)
     if (terms.some((t) => !splitTerm(t))) {
-      return 'Brackets inside powers or fractions are not supported yet'
+      return 'Brackets inside fractions or roots are not supported yet'
     }
     if (!bracketedTerms(terms).length) return 'Nothing to open: add brackets, like 3(x − 2)'
     return null

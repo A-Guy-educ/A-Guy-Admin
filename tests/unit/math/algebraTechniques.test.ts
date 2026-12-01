@@ -63,9 +63,27 @@ describe('opening brackets', () => {
     expect(mistakesOf('3x-6+2x+2', 'expand')).toContainEqual({ line: '5x + 8', reason: 'sign' })
   })
 
+  it('uses the short multiplication formulas', () => {
+    expect(analyzed('(x+3)^2', 'expand')).toEqual({ result: 'x^{2} + 6x + 9', steps: 1 })
+    expect(analyzed('(x+2)(x-2)', 'expand')).toEqual({ result: 'x^{2} - 4', steps: 1 })
+    expect(analyzed('(x-3)^2-x(x-6)', 'expand')).toEqual({ result: '9', steps: 3 })
+    const moves = correctMoves(parseExpression('(2x-1)^2'), 'expand')
+    expect(moves.map((m) => [m.label.kind, m.key])).toEqual([
+      ['squareFormula', '4x^{2} - 4x + 1'],
+      ['expand', '4x^{2} - 2x - 2x + 1'],
+    ])
+    expect(mistakesOf('(x+3)^2', 'expand')).toEqual(
+      expect.arrayContaining([
+        { line: 'x^{2} + 9', reason: 'middleTerm' },
+        { line: 'x^{2} + 3x + 9', reason: 'middleTerm' },
+      ]),
+    )
+    expect(mistakesOf('(x+2)(x-2)', 'expand')).toContainEqual({ line: 'x^{2} + 4', reason: 'sign' })
+  })
+
   it('explains what it cannot practice', () => {
     expect(errorOf('2x+3', 'expand')).toMatch(/Nothing to open/)
-    expect(errorOf('(x+1)^2', 'expand')).toMatch(/not supported yet/)
+    expect(errorOf('\\frac{x+1}{2}', 'expand')).toMatch(/not supported yet/)
     expect(errorOf('2(x+1) = 4', 'expand')).toMatch(/without "="/)
   })
 })
@@ -97,9 +115,47 @@ describe('common factor', () => {
     })
   })
 
-  it('needs something in common', () => {
+  it('splits differences of squares, perfect squares and trinomials', () => {
+    const results = {
+      'x^2-4': '\\left(x - 2\\right)\\left(x + 2\\right)',
+      'x^2-6x+9': '\\left(x - 3\\right)^{2}',
+      'x^2-5x+6': '\\left(x - 2\\right)\\left(x - 3\\right)',
+      '4x^2-9': '\\left(2x - 3\\right)\\left(2x + 3\\right)',
+      '2x^2+x-3': '\\left(x - 1\\right)\\left(2x + 3\\right)',
+      '2x^2-8': '2\\left(x - 2\\right)\\left(x + 2\\right)',
+      'x^3-4x': 'x\\left(x - 2\\right)\\left(x + 2\\right)',
+    }
+    for (const [source, result] of Object.entries(results)) {
+      expect(analyzed(source, 'factor').result, source).toBe(result)
+    }
+    expect(correctMoves(parseExpression('x^2-4'), 'factor')[0].label.kind).toBe(
+      'differenceOfSquares',
+    )
+  })
+
+  it('knows the typical quadratic slips', () => {
+    expect(mistakesOf('x^2-4', 'factor')).toEqual(
+      expect.arrayContaining([
+        { line: '\\left(x - 2\\right)^{2}', reason: 'differenceOfSquares' },
+        { line: '\\left(x - 4\\right)\\left(x + 4\\right)', reason: 'differenceOfSquares' },
+      ]),
+    )
+    expect(mistakesOf('x^2-6x+9', 'factor')).toEqual(
+      expect.arrayContaining([
+        { line: '\\left(x + 3\\right)^{2}', reason: 'perfectSquare' },
+        { line: '\\left(x - 3\\right)\\left(x + 3\\right)', reason: 'perfectSquare' },
+      ]),
+    )
+    expect(mistakesOf('x^2-5x+6', 'factor')).toContainEqual({
+      line: '\\left(x - 1\\right)\\left(x - 6\\right)',
+      reason: 'trinomial',
+    })
+  })
+
+  it('needs something to factor', () => {
     expect(errorOf('x+3', 'factor')).toMatch(/no common factor/)
-    expect(errorOf('3(x+1)^2', 'factor')).toMatch(/sum of whole-number terms/)
+    expect(errorOf('x^2+1', 'factor')).toMatch(/Nothing to factor/)
+    expect(errorOf('x/2+1', 'factor')).toMatch(/sum of whole-number terms/)
   })
 })
 
@@ -134,14 +190,24 @@ describe('reducing fractions', () => {
     )
   })
 
+  it('factors quadratics above and below the bar', () => {
+    expect(analyzed('\\frac{x^2-4}{x-2}', 'reduce')).toEqual({ result: 'x + 2', steps: 2 })
+    expect(analyzed('\\frac{x^2-6x+9}{2x-6}', 'reduce')).toEqual({
+      result: '\\frac{x - 3}{2}',
+      steps: 3,
+    })
+    expect(analyzed('\\frac{x^2-9}{x^2+3x}', 'reduce').result).toBe('\\frac{x - 3}{x}')
+  })
+
   it('explains what it cannot reduce', () => {
     expect(errorOf('2x+4', 'reduce')).toMatch(/Type a fraction/)
     expect(errorOf('\\frac{x+1}{x+2}', 'reduce')).toMatch(/already reduced/)
-    expect(errorOf('\\frac{x^2-4}{x-2}', 'reduce')).toMatch(/more than a common factor/)
+    expect(errorOf('\\frac{x^3-1}{x-1}', 'reduce')).toMatch(/does not know yet/)
   })
 })
 
-describe('options', () => {
+// Plays every path end to end; slow under a parallel run.
+describe('options', { timeout: 30_000 }, () => {
   const PRACTICE: Array<[AlgebraTechnique, string]> = [
     ['expand', '3(x-2)+2(x+1)'],
     ['expand', '(x-3)(2x+1)'],
@@ -151,6 +217,13 @@ describe('options', () => {
     ['reduce', '\\frac{2x+4}{3x+6}'],
     ['reduce', '\\frac{5x-10}{2-x}'],
     ['reduce', '\\frac{x^2+2x}{x}'],
+    ['expand', '(x-3)^2-x(x-6)'],
+    ['expand', '(2x+1)(2x-1)'],
+    ['factor', '2x^2-8'],
+    ['factor', 'x^2-6x+9'],
+    ['factor', 'x^2-5x+6'],
+    ['reduce', '\\frac{x^2-9}{x^2+3x}'],
+    ['reduce', '\\frac{x^2-6x+9}{2x-6}'],
   ]
 
   it('mix correct lines with wrong ones on every step of every path', () => {

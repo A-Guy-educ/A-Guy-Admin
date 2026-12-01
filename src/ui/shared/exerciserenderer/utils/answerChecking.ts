@@ -13,8 +13,7 @@ import type {
   UserAnswer,
   CheckResult,
 } from '../types'
-import { applyOperations } from '@/infra/math/equation/equation_apply'
-import { getSolution } from '@/infra/math/equation/equation_solver'
+import { applyMoves, stateSolutions } from '@/infra/math/equation/equation_solver'
 import { dynamicEquationOf } from '@/infra/math/equation/equation_source'
 import { algebraExpressionOf } from '@/infra/math/algebra/algebra_analysis'
 import { isAlgebraDone, replayAlgebra } from '@/infra/math/algebra/algebra_solver'
@@ -122,7 +121,7 @@ export async function checkQuestionAnswer(
 
 /**
  * Steps mode: every authored step is done. Dynamic mode: the chosen
- * operations leave x alone on one side.
+ * operations leave x alone on one side (in every alternative, after a split).
  */
 function isEquationSolved(
   question: QuestionEquationBlock,
@@ -130,8 +129,8 @@ function isEquationSolved(
 ): boolean {
   if (question.mode !== 'dynamic') return answer.completedSteps >= question.steps.length
   const start = dynamicEquationOf(question)
-  const final = start && applyOperations(start, answer.operations ?? [])
-  return !!final && getSolution(final) !== null
+  const final = start && applyMoves(start, answer.operations ?? [])
+  return !!final && stateSolutions(final) !== null
 }
 
 /**

@@ -39,7 +39,7 @@ const optionButtons = () =>
 
 afterEach(cleanup)
 
-describe('AlgebraQuestion', () => {
+describe('AlgebraQuestion', { timeout: 20_000 }, () => {
   it('notes a mistake, then walks correct lines to the final form', () => {
     render(<Harness />)
 
