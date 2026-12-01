@@ -1,7 +1,7 @@
 /**
- * Reducing an algebraic fraction: take common factors out of the numerator
- * and denominator, then cancel what they share. Finished when the two have no
- * common factor left.
+ * Reducing an algebraic fraction: factor the numerator and denominator (common
+ * factors, difference of squares, trinomials), then cancel what they share.
+ * Finished when the two have no common factor left.
  */
 import { div, frac, gcdOf, isZero, mul, sub } from '@/infra/math/equation/equation_fraction'
 import { exprLatex } from '@/infra/math/equation/equation_latex'
@@ -13,6 +13,7 @@ import {
 } from '@/infra/math/equation/equation_terms'
 import { num, type Expr } from '@/infra/math/equation/equation_types'
 import { takeOutMistakes } from './algebra_factor'
+import { quadraticMistakes, splitQuadratic } from './algebra_quadratic'
 import {
   bracket,
   collectMonomials,
@@ -183,6 +184,34 @@ const factorMoves = (view: FractionView): AlgebraMove[] =>
     },
   }))
 
+/** Bracket j of one part replaced by several: a quadratic split in place. */
+function withBrackets(view: FractionView, name: PartName, j: number, inner: Monomial[][]) {
+  const part = view[name]
+  const brackets = [...part.brackets.slice(0, j), ...inner, ...part.brackets.slice(j + 1)]
+  return fractionExpr({ ...view, [name]: { outer: part.outer, brackets } })
+}
+
+/** Quadratic brackets split: (x² − 4)/(x − 2) → (x − 2)(x + 2)/(x − 2). */
+const splitMoves = (view: FractionView): AlgebraMove[] =>
+  PARTS.flatMap((name) =>
+    view[name].brackets.flatMap((b, j): AlgebraMove[] => {
+      const split = splitQuadratic(b)
+      return split
+        ? [{ result: withBrackets(view, name, j, split.brackets), label: { kind: split.kind } }]
+        : []
+    }),
+  )
+
+const splitSlips = (view: FractionView): AlgebraMistake[] =>
+  PARTS.flatMap((name) =>
+    view[name].brackets.flatMap((b, j) =>
+      quadraticMistakes(b).map(({ brackets, reason }) => ({
+        result: withBrackets(view, name, j, brackets),
+        reason,
+      })),
+    ),
+  )
+
 /** Taking out −1 but changing only one sign: (2 − x) → −(x + 2). */
 const flipSlips = (view: FractionView): AlgebraMistake[] =>
   bracketFactorings(view)
@@ -267,7 +296,7 @@ export const reduceRule: AlgebraRule = {
         label: { kind: 'cancel', factor: factorLatex(partExpr(c)) },
       }),
     )
-    return [...cancels, ...factorMoves(view)]
+    return [...cancels, ...factorMoves(view), ...splitMoves(view)]
   },
 
   mistakes(e) {
@@ -303,6 +332,7 @@ export const reduceRule: AlgebraRule = {
       ...cancelSlips,
       ...factorSlips,
       ...flipSlips(view),
+      ...splitSlips(view),
     ]
   },
 

@@ -3,7 +3,7 @@
  * least one unhelpful move, the rest drawn at random from both, shuffled.
  */
 import { frac, fractionsEqual, isOne, isZero } from './equation_fraction'
-import { applyOperation } from './equation_apply'
+import { applyMove } from './equation_split'
 import { mistakeOperations, proposeOperations } from './equation_rules'
 import { isHelpful } from './equation_solver'
 import type { Equation, EquationOperation } from './equation_types'
@@ -23,17 +23,17 @@ const GENERIC_MISTAKES: EquationOperation[] = [
 
 export function sameOperation(x: EquationOperation, y: EquationOperation): boolean {
   if (x.kind !== y.kind) return false
-  return x.kind === 'collect' || fractionsEqual(x.value, (y as typeof x).value)
+  return !('value' in x) || !('value' in y) || fractionsEqual(x.value, y.value)
 }
 
 const isIdentity = (op: EquationOperation) =>
-  op.kind !== 'collect' &&
+  'value' in op &&
   (isZero(op.value) || ((op.kind === 'multiply' || op.kind === 'divide') && isOne(op.value)))
 
 function uniqueValid(eq: Equation, ops: EquationOperation[]): EquationOperation[] {
   return ops.reduce<EquationOperation[]>((acc, op) => {
     if (isIdentity(op) || acc.some((o) => sameOperation(o, op))) return acc
-    return applyOperation(eq, op) ? [...acc, op] : acc
+    return applyMove(eq, op) ? [...acc, op] : acc
   }, [])
 }
 

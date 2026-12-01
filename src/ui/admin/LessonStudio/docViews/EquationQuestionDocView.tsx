@@ -17,8 +17,8 @@ interface EquationQuestionDocViewProps {
  */
 function dynamicSolution(block: QuestionEquationBlock): string | null {
   const start = block.mode === 'dynamic' ? dynamicEquationOf(block) : null
-  const x = start && solveEquation(start)
-  return x ? fractionLatex(x) : null
+  const solutions = start && solveEquation(start)
+  return solutions ? solutions.map(fractionLatex).join(',\\ ') : null
 }
 
 export const EquationQuestionDocView: React.FC<EquationQuestionDocViewProps> = ({ block }) => (

@@ -22,6 +22,7 @@ import {
   sideFrom,
   type Monomial,
 } from '@/infra/math/equation/equation_terms'
+import { exprLatex } from '@/infra/math/equation/equation_latex'
 import { num, type Expr } from '@/infra/math/equation/equation_types'
 
 export const UNIT: Monomial = { coef: frac(1), power: 0 }
@@ -82,17 +83,41 @@ export interface SplitTerm {
   brackets: Expr[][]
 }
 
+/** A bracket's terms, once, or as often as its whole power says: (x − 3)² → twice. */
+function bracketsOf(f: Expr): Expr[][] | null {
+  if (f.type === 'sum') return [f.terms]
+  if (f.type !== 'power' || f.base.type !== 'sum') return null
+  const exponent = asMonomial(f.exponent)
+  const count = exponent?.power === 0 && isInteger(exponent.coef) ? exponent.coef.n : 0
+  if (count < 1 || count > 4) return null
+  const terms = f.base.terms
+  return Array.from({ length: count }, () => terms)
+}
+
 /**
- * A term as its coefficient times its brackets: −2x(x − 3) → −2x · [x, −3].
- * Null when a factor is neither a monomial nor a bracket (a root of x, a
- * bracket inside a power).
+ * A term as its coefficient times its brackets: −2x(x − 3) → −2x · [x, −3],
+ * (x + 1)² → [x, 1] · [x, 1]. Null when a factor is neither a monomial nor a
+ * bracket (a root of x, a bracket in a fraction).
  */
 export function splitTerm(term: Expr): SplitTerm | null {
   const factors = factorsOf(term)
-  const brackets = factors.flatMap((f) => (f.type === 'sum' ? [f.terms] : []))
-  const monos = factors.filter((f) => f.type !== 'sum').map(monomialOf)
+  const groups = factors.map(bracketsOf)
+  const monos = factors.filter((_, i) => !groups[i]).map(monomialOf)
   if (monos.some((m) => m === null)) return null
-  return { outer: (monos as Monomial[]).reduce(mulMono, UNIT), brackets }
+  return {
+    outer: (monos as Monomial[]).reduce(mulMono, UNIT),
+    brackets: groups.flatMap((g) => g ?? []),
+  }
+}
+
+/** Identical brackets written once with a power: (x − 3)(x − 3) → (x − 3)². */
+function grouped(brackets: Expr[]): Expr[] {
+  const keys = brackets.map((b) => exprLatex(b))
+  return brackets.flatMap((b, i): Expr[] => {
+    if (keys.indexOf(keys[i]) !== i) return []
+    const count = keys.filter((k) => k === keys[i]).length
+    return count === 1 ? [b] : [{ type: 'power', base: b, exponent: num(frac(count)) }]
+  })
 }
 
 /** A bracket of monomials, kept as a sum even with one term so it prints as x(x). */
@@ -111,7 +136,7 @@ export function scaled(outer: Monomial, brackets: Expr[]): Expr {
   const factors: Expr[] = [
     ...(isOne(magnitude) ? [] : [num(magnitude)]),
     ...(outer.power ? [fromMonomial({ coef: frac(1), power: outer.power })] : []),
-    ...brackets,
+    ...grouped(brackets),
   ]
   const body: Expr = factors.length === 1 ? factors[0] : { type: 'product', factors }
   return outer.coef.n < 0 ? { type: 'neg', arg: body } : body

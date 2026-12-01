@@ -30,7 +30,9 @@ export const EquationSourceField: React.FC<EquationSourceFieldProps> = ({ value,
       </div>
       {analysis.ok ? (
         <div dir="ltr" className="flex items-center gap-content-gap-xs text-body-sm text-success">
-          <MathMarkdown content={`$x = ${fractionLatex(analysis.solution)}$`} />
+          <MathMarkdown
+            content={`$${analysis.solutions.map((x) => `x = ${fractionLatex(x)}`).join(' \\;\\text{or}\\; ')}$`}
+          />
           <span>
             · shortest path {analysis.steps} step{analysis.steps === 1 ? '' : 's'}
           </span>

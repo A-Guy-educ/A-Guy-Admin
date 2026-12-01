@@ -7,6 +7,11 @@ const MOVE_KEYS: Record<MoveLabel['kind'], string> = {
   factorNumerator: 'algebraMoveFactorNumerator',
   factorDenominator: 'algebraMoveFactorDenominator',
   cancel: 'algebraMoveCancel',
+  squareFormula: 'algebraMoveSquareFormula',
+  conjugateFormula: 'algebraMoveConjugateFormula',
+  differenceOfSquares: 'algebraMoveDifferenceOfSquares',
+  perfectSquare: 'algebraMovePerfectSquare',
+  trinomial: 'algebraMoveTrinomial',
 }
 
 export const NOTE_KEYS: Record<MistakeReason, string> = {
@@ -20,6 +25,10 @@ export const NOTE_KEYS: Record<MistakeReason, string> = {
   cancelFactors: 'algebraNoteCancelFactors',
   cancelLeavesOne: 'algebraNoteCancelLeavesOne',
   cancelBoth: 'algebraNoteCancelBoth',
+  middleTerm: 'algebraNoteMiddleTerm',
+  differenceOfSquares: 'algebraNoteDifferenceOfSquares',
+  perfectSquare: 'algebraNotePerfectSquare',
+  trinomial: 'algebraNoteTrinomial',
   arithmetic: 'algebraNoteArithmetic',
 }
 

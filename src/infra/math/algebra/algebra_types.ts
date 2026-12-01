@@ -18,10 +18,23 @@ export const ALGEBRA_TECHNIQUE_NAMES: Record<AlgebraTechnique, string> = {
 
 /** What a correct move did, shown as the caption above the line it produced. */
 export interface MoveLabel {
-  kind: 'expand' | 'collect' | 'factor' | 'factorNumerator' | 'factorDenominator' | 'cancel'
+  kind:
+    | 'expand'
+    | 'collect'
+    | 'factor'
+    | 'factorNumerator'
+    | 'factorDenominator'
+    | 'cancel'
+    // Short multiplication formulas, both ways.
+    | 'squareFormula'
+    | 'conjugateFormula'
+    | QuadraticKind
   /** The factor taken out or cancelled, as LaTeX. */
   factor?: string
 }
+
+/** How a quadratic bracket splits into two linear ones. */
+export type QuadraticKind = 'differenceOfSquares' | 'perfectSquare' | 'trinomial'
 
 /** Why a wrong line is wrong, used to pick the note shown to the student. */
 export type MistakeReason =
@@ -35,6 +48,8 @@ export type MistakeReason =
   | 'cancelFactors'
   | 'cancelLeavesOne'
   | 'cancelBoth'
+  | 'middleTerm'
+  | QuadraticKind
   | 'arithmetic'
 
 export interface AlgebraMove {

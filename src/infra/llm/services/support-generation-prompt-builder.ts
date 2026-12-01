@@ -97,9 +97,10 @@ function extractAnswerText(block: ContentBlock): string {
 
   if (block.type === 'question_equation') {
     const start = block.mode === 'dynamic' ? dynamicEquationOf(block) : null
-    const x = start && solveEquation(start)
-    if (x) {
-      return `Equation: ${block.equation.left} = ${block.equation.right}. Solution: x = ${fractionLatex(x)}`
+    const solutions = start && solveEquation(start)
+    if (solutions) {
+      const xs = solutions.map((x) => `x = ${fractionLatex(x)}`).join(' or ')
+      return `Equation: ${block.equation.left} = ${block.equation.right}. Solution: ${xs}`
     }
     const steps = block.steps
       .map((step) => {

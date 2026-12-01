@@ -104,7 +104,7 @@ const signed = (value: Fraction, body: string) => `${value.n < 0 ? '-' : '+'}${b
 const bracketNegative = (value: Fraction) =>
   value.n < 0 ? `\\left(${fractionLatex(value)}\\right)` : fractionLatex(value)
 
-/** LaTeX label for a both-sides operation; null for rewrites like `collect`. */
+/** LaTeX label for a both-sides operation; null for rewrites and splits, which get a caption. */
 export function operationLatex(op: EquationOperation): string | null {
   switch (op.kind) {
     case 'add_number':
@@ -115,7 +115,13 @@ export function operationLatex(op: EquationOperation): string | null {
       return `\\cdot ${bracketNegative(op.value)}`
     case 'divide':
       return `\\div ${bracketNegative(op.value)}`
+    case 'add_x2':
+      return signed(op.value, exprLatex(fromMonomial({ coef: abs(op.value), power: 2 })))
     case 'collect':
+    case 'expand':
+    case 'factor':
+    case 'zero_product':
+    case 'sqrt':
       return null
   }
 }
