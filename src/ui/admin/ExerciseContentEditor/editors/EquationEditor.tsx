@@ -11,6 +11,7 @@ import { generateId } from '@/server/payload/collections/Exercises/types'
 import { analyzeEquation } from '@/infra/math/equation/equation_analysis'
 import { equationLatex } from '@/infra/math/equation/equation_latex'
 import { equationSourceOf } from '@/infra/math/equation/equation_source'
+import { EquationIndependenceFields } from '../components/equation/EquationIndependenceFields'
 import { EquationSidesFields } from '../components/equation/EquationSidesFields'
 import { EquationSourceField } from '../components/equation/EquationSourceField'
 import { EquationStepEditor } from '../components/equation/EquationStepEditor'
@@ -113,13 +114,19 @@ export const EquationEditor: React.FC<EquationEditorProps> = ({ block, onChange 
       </div>
 
       {mode === 'dynamic' ? (
-        <div className="question-editor-section">
-          <label className="question-editor-label">Equation</label>
-          <EquationSourceField
-            value={equationSourceOf(block) ?? ''}
-            onChange={(source) => onChange(withSource(block, source))}
-          />
-        </div>
+        <>
+          <div className="question-editor-section">
+            <label className="question-editor-label">Equation</label>
+            <EquationSourceField
+              value={equationSourceOf(block) ?? ''}
+              onChange={(source) => onChange(withSource(block, source))}
+            />
+          </div>
+          <div className="question-editor-section">
+            <label className="question-editor-label">Independence</label>
+            <EquationIndependenceFields block={block} onChange={onChange} />
+          </div>
+        </>
       ) : (
         <>
           <div className="question-editor-section">

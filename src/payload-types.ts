@@ -3463,6 +3463,10 @@ export interface UserStat {
    */
   returnCount?: number | null;
   /**
+   * Independence level in dynamic equations (1 choose a move … 4 write it all), kept by the student app
+   */
+  equationIndependenceLevel?: number | null;
+  /**
    * Recent user activity timeline (max 50 entries)
    */
   activityLog?:
@@ -5386,6 +5390,7 @@ export interface UserStatsSelect<T extends boolean = true> {
   lastActiveDate?: T;
   lastHeartbeatAt?: T;
   returnCount?: T;
+  equationIndependenceLevel?: T;
   activityLog?:
     | T
     | {

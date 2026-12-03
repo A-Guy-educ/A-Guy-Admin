@@ -117,3 +117,15 @@ export function parseExpression(source: string): Expr {
   }
   return parseTokens(tokens)
 }
+
+export type MoveSymbol = '+' | '-' | '*' | '/'
+
+/** A typed both-sides move split into its leading symbol and the term after it: ÷2, −x, +3x². */
+export function parseMove(source: string): { symbol: MoveSymbol; term: Expr } {
+  const [first, ...rest] = tokenize(source)
+  if (first?.t !== 'op' || first.v === '^' || first.v === '=') {
+    throw new EquationParseError('Start with +, −, × or ÷')
+  }
+  if (!rest.length) throw new EquationParseError('Add a number or a term after the sign')
+  return { symbol: first.v, term: parseTokens(rest) }
+}
