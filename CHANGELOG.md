@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- feat(lessons): Add a markdown answers file to lessons ([#827](https://github.com/A-Guy-educ/A-Guy-Admin/pull/827)) — @aguyshayb
 - feat(exercises): Add independence levels to dynamic equations ([#826](https://github.com/A-Guy-educ/A-Guy-Admin/pull/826)) — @aguyshayb
 - feat(exercises): Add brackets, formulas and quadratics to equations and algebra ([#823](https://github.com/A-Guy-educ/A-Guy-Admin/pull/823)) — @aguyshayb
 - feat(exercises): Add algebra technique block ([#821](https://github.com/A-Guy-educ/A-Guy-Admin/pull/821)) — @aguyshayb
