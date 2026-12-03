@@ -49,6 +49,7 @@ export const REFERENCE_FIELDS: Record<PromotedCollection, ReferenceField[]> = {
     { path: 'chapter', hasMany: false, target: 'chapters' },
     { path: 'course', hasMany: false, target: 'courses' },
     { path: 'contentFiles', hasMany: true, target: 'media' },
+    { path: 'answersFile', hasMany: false, target: 'media' },
     { path: 'prerequisites', hasMany: true, target: 'lessons' },
   ],
   exercises: [

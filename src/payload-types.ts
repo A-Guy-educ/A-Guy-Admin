@@ -2065,6 +2065,10 @@ export interface Lesson {
    */
   contentFiles?: (string | Media)[] | null;
   /**
+   * Markdown answer key for the attached files, shown in the student's "final answers" tool. Format: "## 1" per exercise, "- **א.** answer" per part, math in $...$.
+   */
+  answersFile?: (string | null) | Media;
+  /**
    * AI context text for this lesson. Injected into chat prompts at runtime. NOT indexed or searchable.
    */
   lessonContextText?: string | null;
@@ -4795,6 +4799,7 @@ export interface LessonsSelect<T extends boolean = true> {
   promptOverride?: T;
   prompt?: T;
   contentFiles?: T;
+  answersFile?: T;
   lessonContextText?: T;
   blocks?: T;
   content?: T;
