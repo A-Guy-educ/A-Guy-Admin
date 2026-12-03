@@ -1,23 +1,38 @@
 import React from 'react'
+import { cn } from '@/infra/utils/ui'
 import { MathMarkdown } from '@/ui/shared/primitives/MathMarkdown'
 import { operationLatex } from '@/infra/math/equation/equation_latex'
 import type { EquationOperation } from '@/infra/math/equation/equation_types'
-import { REWRITE_LABEL_KEYS } from './EquationPlayedStep'
+import { HintLink } from './HintLink'
+import { REWRITE_LABEL_KEYS } from './equationLabels'
 
 interface EquationOptionButtonsProps {
   options: EquationOperation[]
   onChoose: (operation: EquationOperation) => void
+  onHint: () => void
   t: (key: string) => string
 }
 
 /** The option row: math labels for both-sides moves, text for rewrites. */
-export function EquationOptionButtons({ options, onChoose, t }: EquationOptionButtonsProps) {
+export function EquationOptionButtons({
+  options,
+  onChoose,
+  onHint,
+  t,
+}: EquationOptionButtonsProps) {
   return (
-    <>
-      <p className="text-center text-body-md font-semibold text-foreground">
-        {t('equationPrompt')}
-      </p>
-      <div dir="ltr" className="grid grid-cols-3 gap-content-gap-xs.5">
+    <div className="flex flex-col gap-content-gap-xs">
+      <div className="flex items-center justify-between gap-content-gap-xs">
+        <p className="text-body-md font-semibold text-foreground">{t('equationPrompt')}</p>
+        <HintLink onClick={onHint} t={t} />
+      </div>
+      <div
+        dir="ltr"
+        className={cn(
+          'grid gap-content-gap-xs',
+          options.length === 2 ? 'grid-cols-2' : 'grid-cols-3',
+        )}
+      >
         {options.map((operation) => {
           const label = operationLatex(operation)
           const rewriteKey = REWRITE_LABEL_KEYS[operation.kind]
@@ -39,6 +54,6 @@ export function EquationOptionButtons({ options, onChoose, t }: EquationOptionBu
           )
         })}
       </div>
-    </>
+    </div>
   )
 }

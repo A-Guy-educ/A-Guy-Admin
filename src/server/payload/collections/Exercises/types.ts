@@ -9,6 +9,7 @@
 import type { AxisSpecV1 } from '@/infra/contracts/graphics/axis.v1'
 import type { GeometrySpecV1 } from '@/infra/contracts/graphics/geometry.v1'
 import type { AlgebraTechnique } from '@/infra/math/algebra/algebra_types'
+import type { IndependenceLevel } from '@/infra/math/equation/equation_independence'
 
 // ---------------------------------
 // Inline Rich Text (used inside question blocks - NO id)
@@ -265,6 +266,12 @@ export interface QuestionEquationBlock {
   steps: EquationStep[]
   source?: string
   linear?: LinearEquation
+  /** Dynamic mode: the level a student with no saved level starts at (1–4, default 1). */
+  startLevel?: IndependenceLevel
+  /** Dynamic mode: options offered per step at levels 1–3 (default 3). */
+  optionCount?: 2 | 3
+  /** Dynamic mode: move the student up or down a level automatically (default on). */
+  autoLevel?: boolean
   hint?: InlineRichText
   solution?: InlineRichText
   fullSolution?: InlineRichText
