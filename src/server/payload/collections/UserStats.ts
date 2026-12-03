@@ -101,6 +101,16 @@ export const UserStats: CollectionConfig = {
       },
     },
     {
+      name: 'equationIndependenceLevel',
+      type: 'number',
+      min: 1,
+      max: 4,
+      admin: {
+        description:
+          'Independence level in dynamic equations (1 choose a move … 4 write it all), kept by the student app',
+      },
+    },
+    {
       name: 'activityLog',
       type: 'array',
       maxRows: 50,
