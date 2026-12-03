@@ -129,6 +129,7 @@ const COMMON_RELATIONSHIP_FIELDS = [
   'prerequisites',
   'nextLessons',
   'contentFiles',
+  'answersFile',
   'sourceDoc',
 ] as const
 
