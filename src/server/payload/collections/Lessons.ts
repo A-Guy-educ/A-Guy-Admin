@@ -640,6 +640,17 @@ export const Lessons: CollectionConfig = {
               },
             },
             {
+              name: 'answersFile',
+              label: 'Final answers (.md)',
+              type: 'upload',
+              relationTo: 'media',
+              filterOptions: { filename: { like: '.md' } },
+              admin: {
+                description:
+                  'Markdown answer key for the attached files, shown in the student\'s "final answers" tool. Format: "## 1" per exercise, "- **א.** answer" per part, math in $...$.',
+              },
+            },
+            {
               name: 'conversionPanel',
               type: 'ui',
               admin: {

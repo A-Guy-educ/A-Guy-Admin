@@ -41,6 +41,10 @@ const EquationEditor = dynamic(
   () => import('./editors/EquationEditor').then((m) => m.EquationEditor),
   { ssr: false, loading: () => loading('equation') },
 )
+const AlgebraEditor = dynamic(
+  () => import('./editors/AlgebraEditor').then((m) => m.AlgebraEditor),
+  { ssr: false, loading: () => loading('algebra') },
+)
 const ProofEditor = dynamic(() => import('./editors/ProofEditor').then((m) => m.ProofEditor), {
   ssr: false,
   loading: () => loading('proof'),
@@ -611,6 +615,7 @@ function getBlockTypeLabel(block: ContentBlock): string {
   if (block.type === 'html') return 'HTML Block'
   if (block.type === 'question_matching') return 'Matching'
   if (block.type === 'question_equation') return 'Equation'
+  if (block.type === 'question_algebra') return 'Algebra technique'
   if (block.type === 'question_proof') return 'Proof'
   if (block.type === 'svg') return 'SVG Image'
   if (block.type === 'media') return 'Media'
@@ -766,6 +771,24 @@ function renderQuestionEditor(
           }
           onChange={onChange}
         />
+      </QuestionBlockWrapper>
+    )
+  }
+  if (block.type === 'question_algebra') {
+    return (
+      <QuestionBlockWrapper
+        blockType={getBlockTypeLabel(block)}
+        block={block}
+        onBlockChange={onChange}
+        onMoveUp={onMoveUp}
+        onMoveDown={onMoveDown}
+        onDuplicate={onDuplicate}
+        onDelete={onDelete}
+        canMoveUp={canMoveUp}
+        canMoveDown={canMoveDown}
+        canDelete={blockCount > 1}
+      >
+        <AlgebraEditor block={block} onChange={onChange} />
       </QuestionBlockWrapper>
     )
   }

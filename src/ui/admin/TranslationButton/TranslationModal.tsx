@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 
+export type TranslationEngine = 'ai' | 'machine'
+
 interface SelectOption {
   id: string
   title: string
@@ -12,6 +14,7 @@ interface TranslationModalProps {
   onClose: () => void
   onConfirm: (params: {
     targetLocale: string
+    engine: TranslationEngine
     promptId?: string
     targetCourseId?: string
     targetChapterId?: string
@@ -59,6 +62,7 @@ export function TranslationModal({
   translationResult,
 }: TranslationModalProps) {
   const [targetLocale, setTargetLocale] = useState('en')
+  const [engine, setEngine] = useState<TranslationEngine>('ai')
   const [selectedPromptId, setSelectedPromptId] = useState('')
   const [selectedCourseId, setSelectedCourseId] = useState('')
   const [selectedChapterId, setSelectedChapterId] = useState('')
@@ -204,6 +208,7 @@ export function TranslationModal({
       setSelectedChapterId('')
       setSelectedLessonId('')
       setTargetLocale('en')
+      setEngine('ai')
       setLoadError(null)
     }
   }, [isOpen])
@@ -283,6 +288,20 @@ export function TranslationModal({
               >
                 <option value="en">English</option>
                 <option value="he">Hebrew</option>
+              </select>
+            </div>
+
+            {/* Translation Engine */}
+            <div>
+              <label style={LABEL_STYLE}>Translation Engine</label>
+              <select
+                value={engine}
+                onChange={(e) => setEngine(e.target.value as TranslationEngine)}
+                disabled={isTranslating}
+                style={SELECT_STYLE}
+              >
+                <option value="ai">AI (Gemini)</option>
+                <option value="machine">Machine translation (DeepL)</option>
               </select>
             </div>
 
@@ -371,30 +390,32 @@ export function TranslationModal({
               </div>
             )}
 
-            {/* Translation Prompt */}
-            <div>
-              <label style={LABEL_STYLE}>
-                Translation Prompt{' '}
-                {prompts.length === 0 && (
-                  <span style={{ fontWeight: 400 }}>(none available — uses default)</span>
+            {/* Translation Prompt (AI engine only) */}
+            {engine === 'ai' && (
+              <div>
+                <label style={LABEL_STYLE}>
+                  Translation Prompt{' '}
+                  {prompts.length === 0 && (
+                    <span style={{ fontWeight: 400 }}>(none available — uses default)</span>
+                  )}
+                </label>
+                {prompts.length > 0 && (
+                  <select
+                    value={selectedPromptId}
+                    onChange={(e) => setSelectedPromptId(e.target.value)}
+                    disabled={isTranslating}
+                    style={SELECT_STYLE}
+                  >
+                    <option value="">-- Use default prompt --</option>
+                    {prompts.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.title}
+                      </option>
+                    ))}
+                  </select>
                 )}
-              </label>
-              {prompts.length > 0 && (
-                <select
-                  value={selectedPromptId}
-                  onChange={(e) => setSelectedPromptId(e.target.value)}
-                  disabled={isTranslating}
-                  style={SELECT_STYLE}
-                >
-                  <option value="">-- Use default prompt --</option>
-                  {prompts.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.title}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -513,7 +534,8 @@ export function TranslationModal({
                 onClick={() =>
                   onConfirm({
                     targetLocale,
-                    promptId: selectedPromptId || undefined,
+                    engine,
+                    promptId: (engine === 'ai' && selectedPromptId) || undefined,
                     targetCourseId: selectedCourseId || undefined,
                     targetChapterId: selectedChapterId || undefined,
                     targetLessonId: selectedLessonId || undefined,

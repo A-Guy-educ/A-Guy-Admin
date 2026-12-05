@@ -9,13 +9,15 @@ import type { Logger } from 'pino'
 
 import type { ContentLocale } from '@/server/payload/fields/contentLocale'
 import { formatSlug } from '@/server/payload/fields/formatSlug'
-import { translateText } from '@/infra/llm/services/content-translation-service'
+import type { TranslationEngine } from './translation-schema'
+import { translateTextWithEngine } from './translation-engine'
 import { handleLessonTranslation } from './handle-lesson-translation'
 
 interface CourseTranslationInput {
   courseId: string
   targetLocale: ContentLocale
   promptId?: string
+  engine: TranslationEngine
 }
 
 export async function handleCourseTranslation(
@@ -24,10 +26,10 @@ export async function handleCourseTranslation(
   reqLogger: Logger,
 ) {
   const { payload } = req
-  const { courseId, targetLocale, promptId } = input
+  const { courseId, targetLocale, promptId, engine } = input
 
   try {
-    reqLogger.info({ courseId, targetLocale }, 'Starting course translation')
+    reqLogger.info({ courseId, targetLocale, engine }, 'Starting course translation')
 
     const source = await payload.findByID({
       collection: 'courses',
@@ -48,7 +50,8 @@ export async function handleCourseTranslation(
       )
     }
 
-    const [translatedTitle] = await translateText(
+    const [translatedTitle] = await translateTextWithEngine(
+      engine,
       [source.title],
       sourceLocale,
       targetLocale,
@@ -106,7 +109,15 @@ export async function handleCourseTranslation(
           tenant: typeof chapter.tenant === 'string' ? chapter.tenant : chapter.tenant.id,
           course: newCourse.id,
           chapterLabel: chapter.chapterLabel ?? undefined,
-          title: (await translateText([chapter.title], sourceLocale, targetLocale, payload))[0],
+          title: (
+            await translateTextWithEngine(
+              engine,
+              [chapter.title],
+              sourceLocale,
+              targetLocale,
+              payload,
+            )
+          )[0],
           description: chapter.description ?? undefined,
           order: chapter.order,
           status: 'published',
@@ -138,6 +149,7 @@ export async function handleCourseTranslation(
             targetChapterId: newChapter.id,
             includeExercises: true,
             promptId,
+            engine,
           },
           reqLogger,
         )

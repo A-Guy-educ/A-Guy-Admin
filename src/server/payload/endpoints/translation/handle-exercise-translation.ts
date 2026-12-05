@@ -8,16 +8,15 @@ import type { PayloadRequest } from 'payload'
 import type { Logger } from 'pino'
 
 import type { ContentLocale } from '@/server/payload/fields/contentLocale'
-import {
-  translateContentBlocks,
-  translateText,
-} from '@/infra/llm/services/content-translation-service'
+import type { TranslationEngine } from './translation-schema'
+import { translateBlocksWithEngine, translateTextWithEngine } from './translation-engine'
 
 interface ExerciseTranslationInput {
   exerciseId: string
   targetLocale: ContentLocale
   targetLessonId: string
   promptId?: string
+  engine: TranslationEngine
 }
 
 export async function handleExerciseTranslation(
@@ -26,10 +25,10 @@ export async function handleExerciseTranslation(
   reqLogger: Logger,
 ) {
   const { payload } = req
-  const { exerciseId, targetLocale, targetLessonId, promptId } = input
+  const { exerciseId, targetLocale, targetLessonId, promptId, engine } = input
 
   try {
-    reqLogger.info({ exerciseId, targetLocale }, 'Starting exercise translation')
+    reqLogger.info({ exerciseId, targetLocale, engine }, 'Starting exercise translation')
 
     const source = await payload.findByID({
       collection: 'exercises',
@@ -51,7 +50,7 @@ export async function handleExerciseTranslation(
     }
 
     let customSystemPrompt: string | undefined
-    if (promptId) {
+    if (promptId && engine === 'ai') {
       const prompt = await payload.findByID({
         collection: 'prompts',
         id: promptId,
@@ -63,9 +62,10 @@ export async function handleExerciseTranslation(
     const content = source.content as { blocks: unknown[] } | undefined
     const blocks = content?.blocks ?? []
 
-    const translationResult = await translateContentBlocks(
+    const translationResult = await translateBlocksWithEngine(
+      engine,
       {
-        blocks: blocks as Parameters<typeof translateContentBlocks>[0]['blocks'],
+        blocks: blocks as Parameters<typeof translateBlocksWithEngine>[1]['blocks'],
         sourceLocale,
         targetLocale,
         customSystemPrompt,
@@ -82,7 +82,7 @@ export async function handleExerciseTranslation(
     }
 
     const [translatedTitle] = source.title
-      ? await translateText([source.title], sourceLocale, targetLocale, payload)
+      ? await translateTextWithEngine(engine, [source.title], sourceLocale, targetLocale, payload)
       : ['Exercise']
 
     const newExercise = await payload.create({

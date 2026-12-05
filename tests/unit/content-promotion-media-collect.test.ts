@@ -26,6 +26,13 @@ describe('collectMediaIdsFromDoc', () => {
     expect(collect('lessons', { contentFiles: ['m1', 'm2'] }).sort()).toEqual(['m1', 'm2'])
   })
 
+  it('pulls lesson.answersFile alongside contentFiles', () => {
+    expect(collect('lessons', { contentFiles: ['pdf1'], answersFile: 'md1' }).sort()).toEqual([
+      'md1',
+      'pdf1',
+    ])
+  })
+
   it('pulls exercise.sourceDoc plus mediaIds nested inside content.blocks', () => {
     const doc = {
       sourceDoc: 'pdf1',

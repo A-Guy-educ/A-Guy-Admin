@@ -4,6 +4,7 @@
  */
 
 import type {
+  QuestionAlgebraBlock,
   QuestionBlock,
   QuestionFreeResponseBlock,
   QuestionEquationBlock,
@@ -12,7 +13,10 @@ import type {
   UserAnswer,
   CheckResult,
 } from '../types'
-import { applyOperations, getSolution } from '@/server/payload/collections/Exercises/linearEquation'
+import { applyMoves, stateSolutions } from '@/infra/math/equation/equation_solver'
+import { dynamicEquationOf } from '@/infra/math/equation/equation_source'
+import { algebraExpressionOf } from '@/infra/math/algebra/algebra_analysis'
+import { isAlgebraDone, replayAlgebra } from '@/infra/math/algebra/algebra_solver'
 
 export interface AnswerErrorMessages {
   invalidAnswerType: string
@@ -102,20 +106,50 @@ export async function checkQuestionAnswer(
       }
       return { isCorrect: isEquationSolved(question, answer) }
     }
+
+    case 'question_algebra': {
+      if (answer.type !== 'algebra') {
+        return { isCorrect: false, message: messages.invalidAnswerType }
+      }
+      if (readAlgebraSteps(answer).length === 0) {
+        return { isCorrect: false, message: messages.selectAnAnswer }
+      }
+      return { isCorrect: isAlgebraSolved(question, answer) }
+    }
   }
 }
 
 /**
  * Steps mode: every authored step is done. Dynamic mode: the chosen
- * operations leave x alone on one side.
+ * operations leave x alone on one side (in every alternative, after a split).
  */
 function isEquationSolved(
   question: QuestionEquationBlock,
   answer: Extract<UserAnswer, { type: 'equation' }>,
 ): boolean {
   if (question.mode !== 'dynamic') return answer.completedSteps >= question.steps.length
-  if (!question.linear) return false
-  return getSolution(applyOperations(question.linear, answer.operations ?? [])) !== null
+  const start = dynamicEquationOf(question)
+  const final = start && applyMoves(start, answer.operations ?? [])
+  return !!final && stateSolutions(final) !== null
+}
+
+/**
+ * The chosen line keys of an algebra answer. Answers come back from browser
+ * storage unvalidated, so anything but a list of strings counts as no lines.
+ */
+export function readAlgebraSteps(answer: UserAnswer): string[] {
+  if (answer.type !== 'algebra' || !Array.isArray(answer.steps)) return []
+  return answer.steps.every((step) => typeof step === 'string') ? answer.steps : []
+}
+
+/** Every saved line replays as a correct move and the last one is finished. */
+export function isAlgebraSolved(question: QuestionAlgebraBlock, answer: UserAnswer): boolean {
+  const start = algebraExpressionOf(question)
+  const steps = readAlgebraSteps(answer)
+  if (!start || !steps.length) return false
+  const played = replayAlgebra(start, question.technique, steps)
+  const last = played.at(-1)
+  return played.length === steps.length && !!last && isAlgebraDone(last.result, question.technique)
 }
 
 /**
@@ -125,6 +159,7 @@ export function isAutoGradedAnswer(question: QuestionBlock, answer: UserAnswer):
   if (question.type === 'question_equation') {
     return answer.type === 'equation' && isEquationSolved(question, answer)
   }
+  if (question.type === 'question_algebra') return isAlgebraSolved(question, answer)
   return (
     question.type === 'question_select' && answer.type === 'true_false' && answer.value !== null
   )
@@ -253,5 +288,7 @@ export function getInitialAnswer(question: QuestionBlock): UserAnswer {
       return { type: 'matching', connections: [] }
     case 'question_equation':
       return { type: 'equation', completedSteps: 0 }
+    case 'question_algebra':
+      return { type: 'algebra', steps: [] }
   }
 }

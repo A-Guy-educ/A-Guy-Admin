@@ -207,6 +207,7 @@ function collectMediaIdsFromDoc(
     pushArr(doc.mediaFiles)
   } else if (collection === 'lessons') {
     pushArr(doc.contentFiles)
+    pushId(doc.answersFile)
   } else if (collection === 'exercises' || collection === 'sections') {
     // Sections use the same ContentSchema as exercises (see
     // sectionhandoff.md), so `content.blocks` has the same

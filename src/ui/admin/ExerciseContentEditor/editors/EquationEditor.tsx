@@ -5,14 +5,16 @@ import { Plus } from 'lucide-react'
 import type {
   EquationMode,
   EquationStep,
-  LinearEquation,
   QuestionEquationBlock,
 } from '@/server/payload/collections/Exercises/types'
 import { generateId } from '@/server/payload/collections/Exercises/types'
-import { linearToSides } from '@/server/payload/collections/Exercises/linearEquation'
+import { analyzeEquation } from '@/infra/math/equation/equation_analysis'
+import { equationLatex } from '@/infra/math/equation/equation_latex'
+import { equationSourceOf } from '@/infra/math/equation/equation_source'
+import { EquationIndependenceFields } from '../components/equation/EquationIndependenceFields'
 import { EquationSidesFields } from '../components/equation/EquationSidesFields'
+import { EquationSourceField } from '../components/equation/EquationSourceField'
 import { EquationStepEditor } from '../components/equation/EquationStepEditor'
-import { LinearEquationFields } from '../components/equation/LinearEquationFields'
 import { InlineRichTextEditor } from './InlineRichTextEditor'
 import { HintSolutionPanel } from './HintSolutionPanel'
 import { NotebookToggle } from './NotebookToggle'
@@ -35,7 +37,22 @@ function createStep(): EquationStep {
   }
 }
 
-const DEFAULT_LINEAR: LinearEquation = { a: 2, b: 3, c: 1, d: 8 }
+const DEFAULT_SOURCE = '2x + 3 = x + 8'
+
+/** Seed dynamic mode from the steps-mode equation when the solver can take it. */
+function initialSource(block: QuestionEquationBlock): string {
+  const existing = equationSourceOf(block)
+  if (existing) return existing
+  const typed = `${block.equation.left} = ${block.equation.right}`
+  return analyzeEquation(typed).ok ? typed : DEFAULT_SOURCE
+}
+
+/** Store the typed text; mirror it into `equation` whenever it parses. */
+function withSource(block: QuestionEquationBlock, source: string): QuestionEquationBlock {
+  const analysis = analyzeEquation(source)
+  const equation = analysis.ok ? equationLatex(analysis.equation) : block.equation
+  return { ...block, source, linear: undefined, equation }
+}
 
 const MODE_OPTIONS: Array<{ value: EquationMode; label: string; help: string }> = [
   { value: 'steps', label: 'Fixed steps', help: 'You write every step, its options and result.' },
@@ -57,14 +74,9 @@ export const EquationEditor: React.FC<EquationEditorProps> = ({ block, onChange 
 
   const mode: EquationMode = block.mode ?? 'steps'
 
-  const setLinear = (linear: LinearEquation) => {
-    onChange({ ...block, linear, equation: linearToSides(linear) })
-  }
-
   const setMode = (next: EquationMode) => {
     if (next === 'dynamic') {
-      const linear = block.linear ?? DEFAULT_LINEAR
-      onChange({ ...block, mode: next, linear, equation: linearToSides(linear) })
+      onChange({ ...withSource(block, initialSource(block)), mode: next })
       return
     }
     const steps = block.steps.length ? block.steps : [createStep()]
@@ -102,10 +114,19 @@ export const EquationEditor: React.FC<EquationEditorProps> = ({ block, onChange 
       </div>
 
       {mode === 'dynamic' ? (
-        <div className="question-editor-section">
-          <label className="question-editor-label">Equation (whole numbers)</label>
-          <LinearEquationFields value={block.linear ?? DEFAULT_LINEAR} onChange={setLinear} />
-        </div>
+        <>
+          <div className="question-editor-section">
+            <label className="question-editor-label">Equation</label>
+            <EquationSourceField
+              value={equationSourceOf(block) ?? ''}
+              onChange={(source) => onChange(withSource(block, source))}
+            />
+          </div>
+          <div className="question-editor-section">
+            <label className="question-editor-label">Independence</label>
+            <EquationIndependenceFields block={block} onChange={onChange} />
+          </div>
+        </>
       ) : (
         <>
           <div className="question-editor-section">

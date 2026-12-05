@@ -8,7 +8,8 @@ import type { PayloadRequest } from 'payload'
 import type { Logger } from 'pino'
 
 import type { ContentLocale } from '@/server/payload/fields/contentLocale'
-import { translateText } from '@/infra/llm/services/content-translation-service'
+import type { TranslationEngine } from './translation-schema'
+import { translateTextWithEngine } from './translation-engine'
 import { handleLessonTranslation } from './handle-lesson-translation'
 
 interface ChapterTranslationInput {
@@ -16,6 +17,7 @@ interface ChapterTranslationInput {
   targetLocale: ContentLocale
   targetCourseId: string
   promptId?: string
+  engine: TranslationEngine
 }
 
 export async function handleChapterTranslation(
@@ -24,10 +26,10 @@ export async function handleChapterTranslation(
   reqLogger: Logger,
 ) {
   const { payload } = req
-  const { chapterId, targetLocale, targetCourseId, promptId } = input
+  const { chapterId, targetLocale, targetCourseId, promptId, engine } = input
 
   try {
-    reqLogger.info({ chapterId, targetLocale }, 'Starting chapter translation')
+    reqLogger.info({ chapterId, targetLocale, engine }, 'Starting chapter translation')
 
     const source = await payload.findByID({
       collection: 'chapters',
@@ -48,7 +50,8 @@ export async function handleChapterTranslation(
       )
     }
 
-    const [translatedTitle] = await translateText(
+    const [translatedTitle] = await translateTextWithEngine(
+      engine,
       [source.title],
       sourceLocale,
       targetLocale,
@@ -56,7 +59,15 @@ export async function handleChapterTranslation(
     )
 
     const translatedAdminTitle = source.adminTitle
-      ? (await translateText([source.adminTitle], sourceLocale, targetLocale, payload))[0]
+      ? (
+          await translateTextWithEngine(
+            engine,
+            [source.adminTitle],
+            sourceLocale,
+            targetLocale,
+            payload,
+          )
+        )[0]
       : undefined
 
     const timestamp = Date.now().toString().slice(-6)
@@ -105,6 +116,7 @@ export async function handleChapterTranslation(
           targetChapterId: newChapter.id,
           includeExercises: true,
           promptId,
+          engine,
         },
         reqLogger,
       )

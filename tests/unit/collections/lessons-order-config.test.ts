@@ -158,6 +158,7 @@ describe('Lessons Collection Config', () => {
         'promptOverride',
         'prompt',
         'contentFiles',
+        'answersFile',
         'conversionPanel',
         'lessonContextText',
       ])

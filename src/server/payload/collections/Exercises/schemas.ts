@@ -9,7 +9,10 @@ export type ContentData = import('./types').ContentData
 import { AxisSpecV1Schema } from '@/infra/contracts/graphics/axis.v1'
 import { GeometrySpecV1Schema } from '@/infra/contracts/graphics/geometry.v1'
 import { GuidedExplanationV1Schema } from '@/infra/contracts/guided-explanation/v1'
-import { isSolvableLinear } from './linearEquation'
+import { analyzeAlgebra } from '@/infra/math/algebra/algebra_analysis'
+import { ALGEBRA_TECHNIQUES } from '@/infra/math/algebra/algebra_types'
+import { analyzeEquation } from '@/infra/math/equation/equation_analysis'
+import { equationSourceOf } from '@/infra/math/equation/equation_source'
 
 // ---------------------------------
 // Zod: Inline Rich Text (NO id)
@@ -390,7 +393,11 @@ export const QuestionEquationBlockSchema = z
     mode: z.enum(['steps', 'dynamic']).optional(),
     equation: EquationSidesSchema,
     steps: z.array(EquationStepSchema),
+    source: z.string().trim().min(1).max(300).optional(),
     linear: LinearEquationSchema.optional(),
+    startLevel: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
+    optionCount: z.union([z.literal(2), z.literal(3)]).optional(),
+    autoLevel: z.boolean().optional(),
     hint: InlineRichTextSchema.optional(),
     solution: InlineRichTextSchema.optional(),
     fullSolution: InlineRichTextSchema.optional(),
@@ -404,12 +411,37 @@ export const QuestionEquationBlockSchema = z
       }
       return
     }
-    if (!block.linear || !isSolvableLinear(block.linear)) {
+    const source = equationSourceOf(block)
+    const analysis = source ? analyzeEquation(source) : null
+    if (!analysis?.ok) {
       ctx.addIssue({
         code: 'custom',
-        message: 'Dynamic equations need a ≠ c and must not already be solved',
-        path: ['linear'],
+        message: analysis ? analysis.error : 'Type the equation',
+        path: ['source'],
       })
+    }
+  })
+
+// ---------------------------------
+// Zod: Question Algebra Block Schema
+// ---------------------------------
+export const QuestionAlgebraBlockSchema = z
+  .object({
+    id: z.string().min(1),
+    type: z.literal('question_algebra'),
+    prompt: InlineRichTextSchema,
+    technique: z.enum(ALGEBRA_TECHNIQUES),
+    source: z.string().trim().min(1).max(300),
+    hint: InlineRichTextSchema.optional(),
+    solution: InlineRichTextSchema.optional(),
+    fullSolution: InlineRichTextSchema.optional(),
+    showNotebook: z.boolean().optional(),
+  })
+  .strict()
+  .superRefine((block, ctx) => {
+    const analysis = analyzeAlgebra(block.source, block.technique)
+    if (!analysis.ok) {
+      ctx.addIssue({ code: 'custom', message: analysis.error, path: ['source'] })
     }
   })
 
@@ -845,6 +877,7 @@ export const ContentBlockSchema = z.discriminatedUnion('type', [
   QuestionTableBlockSchema,
   QuestionMatchingBlockSchema,
   QuestionEquationBlockSchema,
+  QuestionAlgebraBlockSchema,
   QuestionProofBlockSchema,
   SvgBlockSchema,
   QuestionGeometryBlockSchema,

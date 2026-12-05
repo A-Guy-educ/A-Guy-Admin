@@ -157,6 +157,7 @@ function BlockItem({ block }: { block: ContentBlock }) {
     block.type === 'question_table' ||
     block.type === 'question_matching' ||
     block.type === 'question_equation' ||
+    block.type === 'question_algebra' ||
     block.type === 'question_proof'
   ) {
     const questionBlock = block as {

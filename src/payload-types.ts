@@ -532,7 +532,11 @@ export interface User {
   tenant?: (string | null) | Tenant;
   googleSub?: string | null;
   verifiedEmail?: string | null;
-  registrationMethod?: ('google' | 'email') | null;
+  /**
+   * Digits-only E.164, e.g. 972501234567.
+   */
+  verifiedPhone?: string | null;
+  registrationMethod?: ('google' | 'email' | 'whatsapp') | null;
   signupSource?: ('google' | 'guykoren' | 'direct' | 'other') | null;
   utmSource?: string | null;
   utmMedium?: string | null;
@@ -2061,6 +2065,10 @@ export interface Lesson {
    */
   contentFiles?: (string | Media)[] | null;
   /**
+   * Markdown answer key for the attached files, shown in the student's "final answers" tool. Format: "## 1" per exercise, "- **א.** answer" per part, math in $...$.
+   */
+  answersFile?: (string | null) | Media;
+  /**
    * AI context text for this lesson. Injected into chat prompts at runtime. NOT indexed or searchable.
    */
   lessonContextText?: string | null;
@@ -3459,6 +3467,10 @@ export interface UserStat {
    */
   returnCount?: number | null;
   /**
+   * Independence level in dynamic equations (1 choose a move … 4 write it all), kept by the student app
+   */
+  equationIndependenceLevel?: number | null;
+  /**
    * Recent user activity timeline (max 50 entries)
    */
   activityLog?:
@@ -4787,6 +4799,7 @@ export interface LessonsSelect<T extends boolean = true> {
   promptOverride?: T;
   prompt?: T;
   contentFiles?: T;
+  answersFile?: T;
   lessonContextText?: T;
   blocks?: T;
   content?: T;
@@ -5236,6 +5249,7 @@ export interface UsersSelect<T extends boolean = true> {
   tenant?: T;
   googleSub?: T;
   verifiedEmail?: T;
+  verifiedPhone?: T;
   registrationMethod?: T;
   signupSource?: T;
   utmSource?: T;
@@ -5381,6 +5395,7 @@ export interface UserStatsSelect<T extends boolean = true> {
   lastActiveDate?: T;
   lastHeartbeatAt?: T;
   returnCount?: T;
+  equationIndependenceLevel?: T;
   activityLog?:
     | T
     | {

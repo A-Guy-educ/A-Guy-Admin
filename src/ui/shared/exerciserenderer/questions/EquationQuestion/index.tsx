@@ -4,6 +4,7 @@ import React, { useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import { cn } from '@/infra/utils/ui'
 import { MathMarkdown } from '@/ui/shared/primitives/MathMarkdown'
+import type { IndependenceLevel } from '@/infra/math/equation/equation_independence'
 import type { EquationStep, QuestionEquationBlock, RichTextBlock, UserAnswer } from '../../types'
 import { RichTextRenderer } from '../../blocks/RichTextRenderer'
 import { EquationLine } from './EquationLine'
@@ -14,6 +15,9 @@ interface EquationQuestionProps {
   answer: UserAnswer
   onChange: (answer: UserAnswer) => void
   t: (key: string) => string
+  /** Dynamic mode: the student's saved independence level, when the host keeps one. */
+  independenceLevel?: IndependenceLevel
+  onIndependenceLevelChange?: (level: IndependenceLevel) => void
 }
 
 /**
@@ -21,7 +25,14 @@ interface EquationQuestionProps {
  * sides; only the step's correct option advances to its authored result.
  * Dynamic mode generates the options instead (see DynamicEquationQuestion).
  */
-export function EquationQuestion({ question, answer, onChange, t }: EquationQuestionProps) {
+export function EquationQuestion({
+  question,
+  answer,
+  onChange,
+  t,
+  independenceLevel,
+  onIndependenceLevelChange,
+}: EquationQuestionProps) {
   const [showRetry, setShowRetry] = useState(false)
 
   const { steps, equation, prompt } = question
@@ -55,15 +66,16 @@ export function EquationQuestion({ question, answer, onChange, t }: EquationQues
     </div>
   )
 
-  if (question.mode === 'dynamic' && question.linear) {
+  if (question.mode === 'dynamic') {
     return (
       <DynamicEquationQuestion
         question={question}
-        linear={question.linear}
         answer={answer}
         onChange={onChange}
         t={t}
         prompt={promptNode}
+        level={independenceLevel}
+        onLevelChange={onIndependenceLevelChange}
       />
     )
   }

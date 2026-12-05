@@ -7,6 +7,7 @@
 import type {
   EquationStep,
   LatexBlock,
+  QuestionAlgebraBlock,
   QuestionEquationBlock,
   QuestionProofBlock,
   QuestionMatchingBlock,
@@ -16,11 +17,12 @@ import type {
   SvgHotspot,
   MediaBlock,
 } from '@/server/payload/collections/Exercises/types'
-import type { EquationOperation } from '@/server/payload/collections/Exercises/linearEquation'
+import type { EquationOperation } from '@/infra/math/equation/equation_types'
 
 export type {
   EquationStep,
   LatexBlock,
+  QuestionAlgebraBlock,
   QuestionEquationBlock,
   QuestionProofBlock,
   QuestionMatchingBlock,
@@ -41,6 +43,8 @@ export type UserAnswer =
   | { type: 'matching'; connections: Array<{ leftId: string; rightId: string }> }
   // Dynamic mode records each chosen operation; completedSteps counts them.
   | { type: 'equation'; completedSteps: number; operations?: EquationOperation[] }
+  // Algebra techniques record the key of each correct line chosen.
+  | { type: 'algebra'; steps: string[] }
   | { type: 'svg'; selectedHotspotIds: string[] }
 
 export interface TableCellResult {
@@ -176,6 +180,7 @@ export type QuestionBlock =
   | QuestionTableBlock
   | QuestionMatchingBlock
   | QuestionEquationBlock
+  | QuestionAlgebraBlock
   | QuestionProofBlock
 
 export interface HtmlBlock {

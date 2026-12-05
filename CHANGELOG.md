@@ -2,9 +2,20 @@
 
 ## [Unreleased]
 
-- chore: Release v0.71.0 ([#809](https://github.com/A-Guy-educ/A-Guy-Admin/pull/809)) — @aguyshayb
+## [v0.72.0] - 2026-12-05
+
+- feat(lessons): Add a markdown answers file to lessons ([#827](https://github.com/A-Guy-educ/A-Guy-Admin/pull/827)) — @aguyshayb
+- feat(exercises): Add independence levels to dynamic equations ([#826](https://github.com/A-Guy-educ/A-Guy-Admin/pull/826)) — @aguyshayb
+- feat(exercises): Add brackets, formulas and quadratics to equations and algebra ([#823](https://github.com/A-Guy-educ/A-Guy-Admin/pull/823)) — @aguyshayb
+- feat(exercises): Add algebra technique block ([#821](https://github.com/A-Guy-educ/A-Guy-Admin/pull/821)) — @aguyshayb
+- feat(translation): Add DeepL machine translation engine to the Translate modal ([#819](https://github.com/A-Guy-educ/A-Guy-Admin/pull/819)) — @aguyshayb
+- feat(exercises): Free-type the dynamic equation ([#818](https://github.com/A-Guy-educ/A-Guy-Admin/pull/818)) — @aguyshayb
+- feat: Add WhatsApp registration method and verifiedPhone to users ([#813](https://github.com/A-Guy-educ/A-Guy-Admin/pull/813)) — @aguyshayb
+- docs: Update admin-release skill for the current release flow ([#811](https://github.com/A-Guy-educ/A-Guy-Admin/pull/811)) — @aguyshayb
 ## [v0.71.0] - 2026-11-24
 
+- promote: dev -> main (v0.71.0) ([#810](https://github.com/A-Guy-educ/A-Guy-Admin/pull/810)) — @aguyshayb
+- chore: Release v0.71.0 ([#809](https://github.com/A-Guy-educ/A-Guy-Admin/pull/809)) — @aguyshayb
 - feat: Export and import lesson fields and lesson blocks ([#806](https://github.com/A-Guy-educ/A-Guy-Admin/pull/806)) — @aguyshayb
 - feat: Match geometry canvas settings to how sketches render on Web ([#802](https://github.com/A-Guy-educ/A-Guy-Admin/pull/802)) — @aguyshayb
 - feat: Add read-only hiddenLessons field to classes ([#799](https://github.com/A-Guy-educ/A-Guy-Admin/pull/799)) — @aguyshayb

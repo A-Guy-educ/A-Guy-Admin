@@ -15,6 +15,7 @@ import { MultiAxisDocView } from './docViews/MultiAxisDocView'
 import { TableQuestionDocView } from './docViews/TableQuestionDocView'
 import { MatchingQuestionDocView } from './docViews/MatchingQuestionDocView'
 import { EquationQuestionDocView } from './docViews/EquationQuestionDocView'
+import { AlgebraQuestionDocView } from './docViews/AlgebraQuestionDocView'
 import { ProofQuestionDocView } from './docViews/ProofQuestionDocView'
 import { HtmlDocView } from './docViews/HtmlDocView'
 
@@ -192,6 +193,9 @@ function DocView({ block }: { block: ContentBlock }) {
   }
   if (block.type === 'question_equation') {
     return <EquationQuestionDocView block={block} />
+  }
+  if (block.type === 'question_algebra') {
+    return <AlgebraQuestionDocView block={block} />
   }
   if (block.type === 'question_proof') {
     return <ProofQuestionDocView block={block} />

@@ -3,7 +3,12 @@
  * Extracts block context into a structured user prompt
  */
 import type { ContentBlock } from '@/server/payload/collections/Exercises/types'
-import { fractionLatex, solveLinear } from '@/server/payload/collections/Exercises/linearEquation'
+import { analyzeAlgebra } from '@/infra/math/algebra/algebra_analysis'
+import { ALGEBRA_TECHNIQUE_NAMES } from '@/infra/math/algebra/algebra_types'
+import { solveEquation } from '@/infra/math/equation/equation_analysis'
+import { fractionLatex } from '@/infra/math/equation/equation_fraction'
+import { exprLatex } from '@/infra/math/equation/equation_latex'
+import { dynamicEquationOf } from '@/infra/math/equation/equation_source'
 
 export interface SupportPromptInput {
   block: ContentBlock
@@ -91,9 +96,11 @@ function extractAnswerText(block: ContentBlock): string {
   }
 
   if (block.type === 'question_equation') {
-    if (block.mode === 'dynamic' && block.linear) {
-      const x = fractionLatex(solveLinear(block.linear))
-      return `Equation: ${block.equation.left} = ${block.equation.right}. Solution: x = ${x}`
+    const start = block.mode === 'dynamic' ? dynamicEquationOf(block) : null
+    const solutions = start && solveEquation(start)
+    if (solutions) {
+      const xs = solutions.map((x) => `x = ${fractionLatex(x)}`).join(' or ')
+      return `Equation: ${block.equation.left} = ${block.equation.right}. Solution: ${xs}`
     }
     const steps = block.steps
       .map((step) => {
@@ -102,6 +109,12 @@ function extractAnswerText(block: ContentBlock): string {
       })
       .join('; ')
     return `Equation: ${block.equation.left} = ${block.equation.right}. Steps: ${steps}`
+  }
+
+  if (block.type === 'question_algebra') {
+    const analysis = analyzeAlgebra(block.source, block.technique)
+    const result = analysis.ok ? ` = ${exprLatex(analysis.result)}` : ''
+    return `${ALGEBRA_TECHNIQUE_NAMES[block.technique]}: ${block.source}${result}`
   }
 
   if (block.type === 'question_proof') {

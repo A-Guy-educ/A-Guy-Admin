@@ -6,6 +6,8 @@
  * @pattern server-only
  */
 
+import { ALGEBRA_TECHNIQUE_NAMES, type AlgebraTechnique } from '@/infra/math/algebra/algebra_types'
+
 export const SYSTEM_PROMPT_SEPARATOR = '\n\n---\n\n'
 
 /**
@@ -297,6 +299,17 @@ function formatExerciseContent(content: unknown): string {
       const equation = `${qBlock.equation.left} = ${qBlock.equation.right}`
       parts.push(
         `[Equation Question]: ${[qBlock.prompt?.value, equation].filter(Boolean).join(' ')}`,
+      )
+    } else if (b.type === 'question_algebra') {
+      const qBlock = b as {
+        type: 'question_algebra'
+        prompt?: { value?: string }
+        technique: AlgebraTechnique
+        source: string
+      }
+      const technique = ALGEBRA_TECHNIQUE_NAMES[qBlock.technique]
+      parts.push(
+        `[Algebra Question, ${technique}]: ${[qBlock.prompt?.value, qBlock.source].filter(Boolean).join(' ')}`,
       )
     } else if (b.type === 'question_proof') {
       const qBlock = b as {
