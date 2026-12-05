@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- promote: dev -> main (v0.72.0) ([#831](https://github.com/A-Guy-educ/A-Guy-Admin/pull/831)) — @aguyshayb
 ## [v0.72.0] - 2026-12-05
 
 - feat(lessons): Add a markdown answers file to lessons ([#827](https://github.com/A-Guy-educ/A-Guy-Admin/pull/827)) — @aguyshayb
