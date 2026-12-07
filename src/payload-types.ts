@@ -3471,6 +3471,10 @@ export interface UserStat {
    */
   equationIndependenceLevel?: number | null;
   /**
+   * Independence level in algebra techniques (1 choose … 3 write the line), kept by the student app
+   */
+  algebraIndependenceLevel?: number | null;
+  /**
    * Recent user activity timeline (max 50 entries)
    */
   activityLog?:
@@ -5396,6 +5400,7 @@ export interface UserStatsSelect<T extends boolean = true> {
   lastHeartbeatAt?: T;
   returnCount?: T;
   equationIndependenceLevel?: T;
+  algebraIndependenceLevel?: T;
   activityLog?:
     | T
     | {

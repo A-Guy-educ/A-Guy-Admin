@@ -111,6 +111,16 @@ export const UserStats: CollectionConfig = {
       },
     },
     {
+      name: 'algebraIndependenceLevel',
+      type: 'number',
+      min: 1,
+      max: 3,
+      admin: {
+        description:
+          'Independence level in algebra techniques (1 choose … 3 write the line), kept by the student app',
+      },
+    },
+    {
       name: 'activityLog',
       type: 'array',
       maxRows: 50,

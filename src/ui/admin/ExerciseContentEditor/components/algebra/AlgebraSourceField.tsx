@@ -3,7 +3,7 @@
 import React, { useMemo } from 'react'
 import { analyzeAlgebra } from '@/infra/math/algebra/algebra_analysis'
 import type { AlgebraTechnique } from '@/infra/math/algebra/algebra_types'
-import { exprLatex } from '@/infra/math/equation/equation_latex'
+import { lineLatex } from '@/infra/math/algebra/algebra_print'
 import { MathField } from '@/ui/shared/primitives/MathInput/MathField'
 import { MathMarkdown } from '@/ui/shared/primitives/MathMarkdown'
 
@@ -37,7 +37,7 @@ export const AlgebraSourceField: React.FC<AlgebraSourceFieldProps> = ({
       {analysis.ok ? (
         <div dir="ltr" className="flex items-center gap-content-gap-xs text-body-sm text-success">
           <span>→</span>
-          <MathMarkdown content={`$${exprLatex(analysis.result)}$`} />
+          <MathMarkdown content={`$${lineLatex(analysis.result, technique)}$`} />
           <span>
             · shortest path {analysis.steps} step{analysis.steps === 1 ? '' : 's'}
           </span>

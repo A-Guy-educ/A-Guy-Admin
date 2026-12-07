@@ -2,7 +2,7 @@ import React from 'react'
 import type { QuestionAlgebraBlock } from '@/server/payload/collections/Exercises/types'
 import { analyzeAlgebra } from '@/infra/math/algebra/algebra_analysis'
 import { ALGEBRA_TECHNIQUE_NAMES } from '@/infra/math/algebra/algebra_types'
-import { exprLatex } from '@/infra/math/equation/equation_latex'
+import { lineLatex } from '@/infra/math/algebra/algebra_print'
 import { MathMarkdown } from '@/ui/shared/primitives/MathMarkdown'
 import { RichTextDocView } from './RichTextDocView'
 
@@ -24,7 +24,7 @@ export const AlgebraQuestionDocView: React.FC<AlgebraQuestionDocViewProps> = ({ 
         {ALGEBRA_TECHNIQUE_NAMES[block.technique]}:{' '}
         {analysis.ok ? (
           <MathMarkdown
-            content={`$${exprLatex(analysis.expression)} = ${exprLatex(analysis.result)}$`}
+            content={`$${lineLatex(analysis.expression, block.technique)} = ${lineLatex(analysis.result, block.technique)}$`}
           />
         ) : (
           <>

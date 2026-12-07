@@ -11,7 +11,7 @@ import { generateId } from '@/server/payload/collections/Exercises/types'
 import { analyzeEquation } from '@/infra/math/equation/equation_analysis'
 import { equationLatex } from '@/infra/math/equation/equation_latex'
 import { equationSourceOf } from '@/infra/math/equation/equation_source'
-import { EquationIndependenceFields } from '../components/equation/EquationIndependenceFields'
+import { IndependenceFields } from '../components/IndependenceFields'
 import { EquationSidesFields } from '../components/equation/EquationSidesFields'
 import { EquationSourceField } from '../components/equation/EquationSourceField'
 import { EquationStepEditor } from '../components/equation/EquationStepEditor'
@@ -38,6 +38,13 @@ function createStep(): EquationStep {
 }
 
 const DEFAULT_SOURCE = '2x + 3 = x + 8'
+
+const EQUATION_LEVELS = [
+  { level: 1 as const, name: 'Choose a move (the sides are filled in)' },
+  { level: 2 as const, name: 'Choose a move, write the right side' },
+  { level: 3 as const, name: 'Choose a move, write both sides' },
+  { level: 4 as const, name: 'Write the move and both sides' },
+]
 
 /** Seed dynamic mode from the steps-mode equation when the solver can take it. */
 function initialSource(block: QuestionEquationBlock): string {
@@ -124,7 +131,7 @@ export const EquationEditor: React.FC<EquationEditorProps> = ({ block, onChange 
           </div>
           <div className="question-editor-section">
             <label className="question-editor-label">Independence</label>
-            <EquationIndependenceFields block={block} onChange={onChange} />
+            <IndependenceFields block={block} levels={EQUATION_LEVELS} onChange={onChange} />
           </div>
         </>
       ) : (

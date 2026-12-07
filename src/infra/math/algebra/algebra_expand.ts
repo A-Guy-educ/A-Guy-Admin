@@ -11,7 +11,9 @@ import {
   termsOf,
   type Monomial,
 } from '@/infra/math/equation/equation_terms'
+import { exprLatex } from '@/infra/math/equation/equation_latex'
 import type { Expr } from '@/infra/math/equation/equation_types'
+import { HOLE, hole, wholeLine } from './algebra_hole'
 import {
   collectMonomials,
   hasLikeTerms,
@@ -243,9 +245,14 @@ const withOuter = (outer: Monomial, terms: Monomial[]) =>
 function formulaMoves(terms: Expr[], { index, split }: Bracketed): AlgebraMove[] {
   const formula = formulaOf(split)
   if (!formula) return []
-  const result = replaceTerm(terms, index, withOuter(split.outer, formulaTerms(formula)))
-  return [{ result, label: { kind: formula.kind } }]
+  const opened = withOuter(split.outer, formulaTerms(formula))
+  const result = replaceTerm(terms, index, opened)
+  return [{ result, label: { kind: formula.kind }, hole: termHole(terms, index, opened) }]
 }
+
+/** The opened bracket is the blank: 3(x − 2) + 2(x + 1) → □ + 2(x + 1). */
+const termHole = (terms: Expr[], index: number, opened: Expr[]) =>
+  hole(exprLatex(replaceTerm(terms, index, [HOLE])), sideFrom(opened))
 
 function formulaMistakes(terms: Expr[], { index, split }: Bracketed): AlgebraMistake[] {
   const formula = formulaOf(split)
@@ -268,12 +275,22 @@ export const expandRule: AlgebraRule = {
     const opened = bracketedTerms(terms).flatMap((bracketed): AlgebraMove[] => {
       const out = multiplyOut(bracketed.split)
       const byTerms: AlgebraMove[] = out
-        ? [{ result: replaceTerm(terms, bracketed.index, out), label: { kind: 'expand' } }]
+        ? [
+            {
+              result: replaceTerm(terms, bracketed.index, out),
+              label: { kind: 'expand' },
+              hole: termHole(terms, bracketed.index, out),
+            },
+          ]
         : []
       return [...formulaMoves(terms, bracketed), ...byTerms]
     })
     const collected = collect(terms)
-    return collected ? [...opened, { result: collected, label: { kind: 'collect' } }] : opened
+    if (!collected) return opened
+    return [
+      ...opened,
+      { result: collected, label: { kind: 'collect' }, hole: wholeLine(collected) },
+    ]
   },
 
   mistakes(e) {
