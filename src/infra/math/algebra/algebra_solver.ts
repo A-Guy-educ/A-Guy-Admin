@@ -7,6 +7,7 @@ import { exprLatex } from '@/infra/math/equation/equation_latex'
 import type { Expr } from '@/infra/math/equation/equation_types'
 import { expandRule } from './algebra_expand'
 import { factorRule } from './algebra_factor'
+import { orderRule } from './algebra_order'
 import { reduceRule } from './algebra_reduce'
 import type { AlgebraMove, AlgebraRule, AlgebraTechnique, MoveLabel } from './algebra_types'
 
@@ -14,6 +15,7 @@ export const ALGEBRA_RULES: Record<AlgebraTechnique, AlgebraRule> = {
   expand: expandRule,
   factor: factorRule,
   reduce: reduceRule,
+  order: orderRule,
 }
 
 export const MAX_ALGEBRA_STEPS = 8
@@ -37,6 +39,8 @@ export const isAlgebraDone = (e: Expr, technique: AlgebraTechnique) =>
 
 /** Fewest moves to the finished form, or Infinity past the step or state limit. */
 export function stepsLeft(start: Expr, technique: AlgebraTechnique): number {
+  const counted = ALGEBRA_RULES[technique].steps?.(start)
+  if (counted !== undefined) return counted
   if (isAlgebraDone(start, technique)) return 0
   const seen = new Set([algebraKey(start)])
   let frontier = [start]

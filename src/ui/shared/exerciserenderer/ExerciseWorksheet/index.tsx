@@ -41,7 +41,7 @@ import { GraphWithPrompt } from '../blocks/GraphWithPrompt'
 import { MultiAxisRenderer } from '../blocks/MultiAxisRenderer'
 import { LatexBlockRenderer } from '../blocks/LatexBlockRenderer'
 import { algebraExpressionOf } from '@/infra/math/algebra/algebra_analysis'
-import { exprLatex } from '@/infra/math/equation/equation_latex'
+import { lineLatex } from '@/infra/math/algebra/algebra_print'
 import { getMediaUrl } from '@/infra/utils/getMediaUrl'
 import { resolveViewport } from '@/infra/utils/graphics/viewport-utils'
 import { HEBREW_LETTERS } from '../constants'
@@ -499,7 +499,7 @@ function WorksheetAlgebra({ block }: { block: QuestionAlgebraBlock }) {
         block={{
           id: block.id,
           type: 'latex',
-          latex: start ? exprLatex(start) : block.source,
+          latex: start ? lineLatex(start, block.technique) : block.source,
           renderMode: 'block',
         }}
       />

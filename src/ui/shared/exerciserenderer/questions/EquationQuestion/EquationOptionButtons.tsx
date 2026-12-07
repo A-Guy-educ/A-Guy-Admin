@@ -3,7 +3,7 @@ import { cn } from '@/infra/utils/ui'
 import { MathMarkdown } from '@/ui/shared/primitives/MathMarkdown'
 import { operationLatex } from '@/infra/math/equation/equation_latex'
 import type { EquationOperation } from '@/infra/math/equation/equation_types'
-import { HintLink } from './HintLink'
+import { HintLink } from '../shared/HintLink'
 import { REWRITE_LABEL_KEYS } from './equationLabels'
 
 interface EquationOptionButtonsProps {

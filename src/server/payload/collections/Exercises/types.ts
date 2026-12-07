@@ -292,6 +292,12 @@ export interface QuestionAlgebraBlock {
   prompt: InlineRichText
   technique: AlgebraTechnique
   source: string
+  /** The level a student with no saved level starts at (1 choose, 2 complete, 3 write). */
+  startLevel?: 1 | 2 | 3
+  /** Options offered per step at level 1 (default 3). */
+  optionCount?: 2 | 3
+  /** Move the student up or down a level automatically (default on). */
+  autoLevel?: boolean
   hint?: InlineRichText
   solution?: InlineRichText
   fullSolution?: InlineRichText

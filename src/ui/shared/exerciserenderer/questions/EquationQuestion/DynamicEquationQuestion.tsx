@@ -2,7 +2,10 @@
 
 import React, { useMemo, useState } from 'react'
 import { RotateCcw, Undo2 } from 'lucide-react'
-import type { IndependenceLevel } from '@/infra/math/equation/equation_independence'
+import {
+  INDEPENDENCE_LEVELS,
+  type IndependenceLevel,
+} from '@/infra/math/equation/equation_independence'
 import { equationLatex } from '@/infra/math/equation/equation_latex'
 import { generateOptions } from '@/infra/math/equation/equation_options'
 import {
@@ -21,23 +24,24 @@ import {
 } from '@/infra/math/equation/equation_typed'
 import type { EquationOperation } from '@/infra/math/equation/equation_types'
 import type { QuestionEquationBlock, UserAnswer } from '../../types'
-import { EquationFeedback, type FeedbackTone } from './EquationFeedback'
+import { IndependenceBar } from '../shared/IndependenceBar'
+import { StepFeedback, type FeedbackTone } from '../shared/StepFeedback'
+import { useIndependence } from '../shared/useIndependence'
 import { EquationOptionButtons } from './EquationOptionButtons'
 import { EquationPlayedStep } from './EquationPlayedStep'
 import { EquationSolvedPanel } from './EquationSolvedPanel'
 import { EquationTypingControls } from './EquationTypingControls'
-import { IndependenceBar } from './IndependenceBar'
 import { NotebookRule, StateRow } from './NotebookRow'
 import { TypedLineRow, type LineDraft } from './TypedLineRow'
 import {
   HINT_KEYS,
+  LEVEL_KEYS,
   NOTE_KEYS,
   OPERATION_PROBLEM_KEYS,
   isSplit,
   typedWrongKey,
 } from './equationLabels'
 import { replayMoves } from './replayMoves'
-import { useIndependence } from './useIndependence'
 
 interface DynamicEquationQuestionProps {
   question: QuestionEquationBlock
@@ -71,6 +75,8 @@ interface Message {
   key: string
 }
 
+const EQUATION_LEVELS = INDEPENDENCE_LEVELS.map((level) => ({ level, key: LEVEL_KEYS[level] }))
+
 const BUTTON =
   'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-body-sm text-muted-foreground hover:bg-muted hover:text-foreground border border-transparent hover:border-border/20 transition-all duration-normal'
 
@@ -89,6 +95,7 @@ export function DynamicEquationQuestion(props: DynamicEquationQuestionProps) {
   const independence = useIndependence({
     startLevel: question.startLevel,
     auto: question.autoLevel ?? true,
+    top: 4,
     level: props.level,
     onLevelChange: props.onLevelChange,
   })
@@ -197,7 +204,12 @@ export function DynamicEquationQuestion(props: DynamicEquationQuestionProps) {
   return (
     <div className="flex flex-col gap-content-gap">
       {prompt}
-      <IndependenceBar progress={independence.progress} onSelect={selectLevel} t={t} />
+      <IndependenceBar
+        progress={independence.progress}
+        levels={EQUATION_LEVELS}
+        onSelect={selectLevel}
+        t={t}
+      />
 
       <div
         aria-live="polite"
@@ -223,7 +235,7 @@ export function DynamicEquationQuestion(props: DynamicEquationQuestionProps) {
         )}
       </div>
 
-      {note && <EquationFeedback tone={note.tone} text={t(note.key)} />}
+      {note && <StepFeedback tone={note.tone} text={t(note.key)} />}
 
       {solutions ? (
         <EquationSolvedPanel start={start} solutions={solutions} t={t} />

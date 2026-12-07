@@ -4,10 +4,10 @@
  */
 import type { ContentBlock } from '@/server/payload/collections/Exercises/types'
 import { analyzeAlgebra } from '@/infra/math/algebra/algebra_analysis'
+import { lineLatex } from '@/infra/math/algebra/algebra_print'
 import { ALGEBRA_TECHNIQUE_NAMES } from '@/infra/math/algebra/algebra_types'
 import { solveEquation } from '@/infra/math/equation/equation_analysis'
 import { fractionLatex } from '@/infra/math/equation/equation_fraction'
-import { exprLatex } from '@/infra/math/equation/equation_latex'
 import { dynamicEquationOf } from '@/infra/math/equation/equation_source'
 
 export interface SupportPromptInput {
@@ -113,7 +113,7 @@ function extractAnswerText(block: ContentBlock): string {
 
   if (block.type === 'question_algebra') {
     const analysis = analyzeAlgebra(block.source, block.technique)
-    const result = analysis.ok ? ` = ${exprLatex(analysis.result)}` : ''
+    const result = analysis.ok ? ` = ${lineLatex(analysis.result, block.technique)}` : ''
     return `${ALGEBRA_TECHNIQUE_NAMES[block.technique]}: ${block.source}${result}`
   }
 

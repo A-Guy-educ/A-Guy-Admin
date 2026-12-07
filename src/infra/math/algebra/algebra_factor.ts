@@ -18,6 +18,7 @@ import {
   splitTerm,
   wholeTerms,
 } from './algebra_terms'
+import { HOLE_MONO, hole, wholeLine } from './algebra_hole'
 import { quadraticMistakes, splitQuadratic } from './algebra_quadratic'
 import type { AlgebraMistake, AlgebraMove, AlgebraRule, MistakeReason } from './algebra_types'
 
@@ -133,23 +134,23 @@ export function takeOutMistakes(f: Factored): FactorSlip[] {
 /** Each bracket factored one step further: a common factor out, or a quadratic split. */
 function productMoves(view: ProductView): AlgebraMove[] {
   return view.brackets.flatMap((b, j): AlgebraMove[] => {
-    const common = (b.length < 2 ? [] : factorChoices(b)).map(
-      (factor): AlgebraMove => ({
-        result: productExpr(
-          replaced(view, j, mulMono(view.outer, factor), [b.map((t) => divMono(t, factor))]),
-        ),
+    const common = (b.length < 2 ? [] : factorChoices(b)).map((factor): AlgebraMove => {
+      const outer = mulMono(view.outer, factor)
+      const inner = b.map((t) => divMono(t, factor))
+      // What is left in the bracket is the blank: 6x² + 9x → 3x(□).
+      const blank = productExpr(replaced(view, j, outer, [[HOLE_MONO]]))
+      return {
+        result: productExpr(replaced(view, j, outer, [inner])),
         label: { kind: 'factor', factor: exprLatex(fromMonomial(factor)) },
-      }),
-    )
+        hole: hole(exprLatex(blank), bracket(inner)),
+      }
+    })
     const split = splitQuadratic(b)
-    const quadratic: AlgebraMove[] = split
-      ? [
-          {
-            result: productExpr(replaced(view, j, view.outer, split.brackets)),
-            label: { kind: split.kind },
-          },
-        ]
-      : []
+    const splitResult = split && productExpr(replaced(view, j, view.outer, split.brackets))
+    const quadratic: AlgebraMove[] =
+      split && splitResult
+        ? [{ result: splitResult, label: { kind: split.kind }, hole: wholeLine(splitResult) }]
+        : []
     return [...common, ...quadratic]
   })
 }
