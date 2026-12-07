@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- feat(exercises): Add order of operations and independence levels to algebra ([#836](https://github.com/A-Guy-educ/A-Guy-Admin/pull/836)) — @aguyshayb
 - promote: dev -> main (v0.72.0) ([#831](https://github.com/A-Guy-educ/A-Guy-Admin/pull/831)) — @aguyshayb
 ## [v0.72.0] - 2026-12-05
 
