@@ -42,6 +42,8 @@ import { MultiAxisRenderer } from '../blocks/MultiAxisRenderer'
 import { LatexBlockRenderer } from '../blocks/LatexBlockRenderer'
 import { algebraExpressionOf } from '@/infra/math/algebra/algebra_analysis'
 import { lineLatex } from '@/infra/math/algebra/algebra_print'
+import type { FillBlank } from '@/infra/math/blanks/blanks_match'
+import { blankMarkdown } from '@/infra/math/blanks/blanks_prompt'
 import { getMediaUrl } from '@/infra/utils/getMediaUrl'
 import { resolveViewport } from '@/infra/utils/graphics/viewport-utils'
 import { HEBREW_LETTERS } from '../constants'
@@ -469,10 +471,23 @@ function WorksheetMcq({ block }: { block: QuestionSelectMcqBlock }) {
   )
 }
 
+/** A blank on paper: a line, with its choices after it when it has some. */
+const printedBlank = (blank: FillBlank | undefined) => {
+  const line = String.raw`\_\_\_\_\_\_`
+  return blank?.choices ? `${line} (${blank.choices.join(' / ')})` : line
+}
+
 function WorksheetFreeResponse({ block }: { block: QuestionFreeResponseBlock }) {
+  const blanks = block.answer.blanks
+  const prompt = blanks
+    ? {
+        ...block.prompt,
+        value: blankMarkdown(block.prompt.value, (index) => printedBlank(blanks[index])),
+      }
+    : block.prompt
   return (
     <div className="flex flex-col gap-3">
-      <PromptText prompt={block.prompt} />
+      <PromptText prompt={prompt} />
       {/* Answer lines removed per issue #1396 — solutions appear in a collected section at the end of the document */}
     </div>
   )

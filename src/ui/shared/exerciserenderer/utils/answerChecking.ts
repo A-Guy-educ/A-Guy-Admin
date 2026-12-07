@@ -17,6 +17,7 @@ import { applyMoves, stateSolutions } from '@/infra/math/equation/equation_solve
 import { dynamicEquationOf } from '@/infra/math/equation/equation_source'
 import { algebraExpressionOf } from '@/infra/math/algebra/algebra_analysis'
 import { isAlgebraDone, replayAlgebra } from '@/infra/math/algebra/algebra_solver'
+import { checkBlanks, type FillBlank } from '@/infra/math/blanks/blanks_match'
 
 export interface AnswerErrorMessages {
   invalidAnswerType: string
@@ -71,6 +72,7 @@ export async function checkQuestionAnswer(
     }
 
     case 'question_free_response': {
+      if (question.answer.blanks) return checkBlankAnswer(question.answer.blanks, answer, messages)
       if (answer.type !== 'free_response') {
         return { isCorrect: false, message: messages.invalidAnswerType }
       }
@@ -150,6 +152,31 @@ export function isAlgebraSolved(question: QuestionAlgebraBlock, answer: UserAnsw
   const played = replayAlgebra(start, question.technique, steps)
   const last = played.at(-1)
   return played.length === steps.length && !!last && isAlgebraDone(last.result, question.technique)
+}
+
+/**
+ * What is in each blank of a fill-in answer. Answers come back from browser
+ * storage unvalidated, and one saved before the question had blanks has none.
+ */
+export function readBlankValues(answer: UserAnswer): string[] {
+  if (answer.type !== 'blanks' || !Array.isArray(answer.values)) return []
+  return answer.values.map((value) => (typeof value === 'string' ? value : ''))
+}
+
+/** Right when every blank is; otherwise says how many are right, like matching. */
+function checkBlankAnswer(
+  blanks: FillBlank[],
+  answer: UserAnswer,
+  messages: AnswerErrorMessages,
+): CheckResult {
+  const values = readBlankValues(answer)
+  if (!values.some((value) => value.trim())) {
+    return { isCorrect: false, message: messages.enterAnAnswer }
+  }
+  const right = checkBlanks(blanks, values).filter(Boolean).length
+  return right === blanks.length
+    ? { isCorrect: true }
+    : { isCorrect: false, message: `${right}/${blanks.length}` }
 }
 
 /**
@@ -280,7 +307,9 @@ export function getInitialAnswer(question: QuestionBlock): UserAnswer {
       }
       return { type: 'true_false', value: null } // fallback
     case 'question_free_response':
-      return { type: 'free_response', value: '' }
+      return question.answer.blanks
+        ? { type: 'blanks', values: question.answer.blanks.map(() => '') }
+        : { type: 'free_response', value: '' }
     case 'question_table':
     case 'question_proof':
       return { type: 'table', cellValues: {} }

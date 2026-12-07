@@ -9,6 +9,7 @@
 import type { AxisSpecV1 } from '@/infra/contracts/graphics/axis.v1'
 import type { GeometrySpecV1 } from '@/infra/contracts/graphics/geometry.v1'
 import type { AlgebraTechnique } from '@/infra/math/algebra/algebra_types'
+import type { FillBlank } from '@/infra/math/blanks/blanks_match'
 import type { IndependenceLevel } from '@/infra/math/equation/equation_independence'
 
 // ---------------------------------
@@ -50,8 +51,13 @@ export interface McqAnswer {
   correctOptionIds: string[]
 }
 
+export type { FillBlank }
+
 export interface FreeResponseAnswer {
+  /** An open answer's accepted answers. With blanks: each blank's first answer, in order. */
   acceptedAnswers: string[]
+  /** Fill-in mode: the student fills each ___ of the prompt; one entry per ___. */
+  blanks?: FillBlank[]
 }
 
 // ---------------------------------

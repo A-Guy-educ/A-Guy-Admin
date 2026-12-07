@@ -6,6 +6,7 @@
 
 import type {
   EquationStep,
+  FillBlank,
   LatexBlock,
   QuestionAlgebraBlock,
   QuestionEquationBlock,
@@ -21,6 +22,7 @@ import type { EquationOperation } from '@/infra/math/equation/equation_types'
 
 export type {
   EquationStep,
+  FillBlank,
   LatexBlock,
   QuestionAlgebraBlock,
   QuestionEquationBlock,
@@ -39,6 +41,8 @@ export type UserAnswer =
   | { type: 'mcq'; selectedIds: string[] }
   | { type: 'true_false'; value: boolean | null }
   | { type: 'free_response'; value: string }
+  // Fill-in questions record what is in each blank, in order.
+  | { type: 'blanks'; values: string[] }
   | { type: 'table'; cellValues: Record<string, string> }
   | { type: 'matching'; connections: Array<{ leftId: string; rightId: string }> }
   // Dynamic mode records each chosen operation; completedSteps counts them.
@@ -104,6 +108,7 @@ export interface McqAnswer {
 
 export interface FreeResponseAnswer {
   acceptedAnswers: string[]
+  blanks?: FillBlank[]
 }
 
 /**

@@ -8,7 +8,7 @@
 'use client'
 
 import { cn } from '@/infra/utils/ui'
-import type { Components } from 'react-markdown'
+import type { Components, Options } from 'react-markdown'
 import ReactMarkdown from 'react-markdown'
 import rehypeKatex from 'rehype-katex'
 import remarkGfm from 'remark-gfm'
@@ -33,7 +33,14 @@ export interface MathMarkdownProps {
    * If you don't pass this, markdown elements render with their default HTML tags.
    */
   components?: Components
+
+  /** Extra remark plugins, run after the built-in ones (e.g. fill-in blanks). */
+  remarkPlugins?: RemarkPlugins
 }
+
+type RemarkPlugins = NonNullable<Options['remarkPlugins']>
+
+const BASE_REMARK_PLUGINS: RemarkPlugins = [remarkMath, remarkGfm, remarkColorSyntax]
 
 /**
  * Shared markdown renderer with math (KaTeX) support, color syntax, and RTL isolation.
@@ -57,11 +64,13 @@ export interface MathMarkdownProps {
  * @example With color syntax
  * <MathMarkdown content="This is ::red{important} and ::blue{informational}" />
  */
-export function MathMarkdown({ content, className, components }: MathMarkdownProps) {
+export function MathMarkdown({ content, className, components, remarkPlugins }: MathMarkdownProps) {
   return (
     <div className={cn(className)}>
       <ReactMarkdown
-        remarkPlugins={[remarkMath, remarkGfm, remarkColorSyntax]}
+        remarkPlugins={
+          remarkPlugins ? [...BASE_REMARK_PLUGINS, ...remarkPlugins] : BASE_REMARK_PLUGINS
+        }
         rehypePlugins={[rehypeKatex, rehypeMathWrapper]}
         components={components}
       >

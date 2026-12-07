@@ -279,6 +279,8 @@
     "selectMultiple": "Select all that apply",
     "selectOne": "Select one answer",
     "enterAnswer": "Enter your answer...",
+    "blankLabel": "Blank {n}",
+    "blankChoose": "Choose",
     "validationFailed": "Unable to validate answer. Please try again.",
     "validationError": "Validation failed",
     "connectionError": "Connection error. Please check your network.",

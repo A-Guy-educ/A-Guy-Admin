@@ -194,6 +194,22 @@ export const ExerciseBlockDefaults = {
     fullSolution: DEFAULT_HINT_SOLUTION(),
   }),
 
+  // A free-response question in fill-in mode, with a sample blank to show the ___ syntax.
+  question_fill_blanks: (): QuestionFreeResponseBlock => ({
+    id: generateId(),
+    type: 'question_free_response',
+    prompt: {
+      type: 'rich_text',
+      format: 'md-math-v1',
+      value: '$5 + ___ = 12$',
+      mediaIds: [],
+    },
+    answer: { acceptedAnswers: ['7'], blanks: [{ acceptedAnswers: ['7'] }] },
+    hint: DEFAULT_HINT_SOLUTION(),
+    solution: DEFAULT_HINT_SOLUTION(),
+    fullSolution: DEFAULT_HINT_SOLUTION(),
+  }),
+
   question_table: (): QuestionTableBlock => ({
     id: generateId(),
     type: 'question_table',
