@@ -5,9 +5,14 @@
  */
 import type { Fraction } from './equation_fraction'
 
+/** The letters of the unknowns: x, and y for systems of two equations. */
+export type Letter = 'x' | 'y'
+
 export type Expr =
   | { type: 'num'; value: Fraction }
-  | { type: 'var' } // The unknown, always x
+  // The unknown. Only systems mark y; with one unknown it is unmarked, whatever
+  // its letter, and printed with the letter asked for.
+  | { type: 'var'; letter?: 'y' }
   | { type: 'sum'; terms: Expr[] } // a − b is stored as sum [a, neg b]
   | { type: 'neg'; arg: Expr }
   | { type: 'product'; factors: Expr[] }
@@ -51,3 +56,7 @@ export type UnhelpfulReason = 'variable' | 'number' | 'divide' | 'clear' | 'brac
 
 export const num = (value: Fraction): Expr => ({ type: 'num', value })
 export const X: Expr = { type: 'var' }
+export const Y: Expr = { type: 'var', letter: 'y' }
+
+/** Which letters typed math may use: the one unknown (read as the engine's x), or x and y. */
+export type Unknowns = Letter | 'xy'
