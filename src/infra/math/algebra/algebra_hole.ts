@@ -20,8 +20,9 @@ export interface Hole {
   filler: Expr
 }
 
+/** Every stand-in becomes □ (a letter written twice gets two blanks with the same filler). */
 export const hole = (latexWithStandIn: string, filler: Expr): Hole => ({
-  latex: latexWithStandIn.replace(String(STAND_IN), '\\square'),
+  latex: latexWithStandIn.split(String(STAND_IN)).join('\\square'),
   filler,
 })
 

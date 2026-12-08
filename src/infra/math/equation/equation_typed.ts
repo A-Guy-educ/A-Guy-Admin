@@ -9,18 +9,21 @@ import { isZero, neg } from './equation_fraction'
 import { EquationParseError, parseExpression, parseMove } from './equation_parse'
 import { loneX, proposeOperations } from './equation_rules'
 import { isHelpful } from './equation_solver'
-import type { Equation, EquationOperation, Expr, Side } from './equation_types'
+import type { Equation, EquationOperation, Expr, Letter, Side } from './equation_types'
 
 /** Why a typed move was not accepted, for the note shown to the student. */
 export type OperationProblem = 'unreadable' | 'term' | 'byNumber' | 'zero'
 
 const ADD_KINDS = ['add_number', 'add_x', 'add_x2'] as const
 
-/** A typed move: +3, −x, +2x², ×2, ÷3, :2, ÷(1/2). */
-export function parseOperation(source: string): EquationOperation | OperationProblem {
+/** A typed move: +3, −x, +2x², ×2, ÷3, :2, ÷(1/2). `letter` names the unknown. */
+export function parseOperation(
+  source: string,
+  letter: Letter = 'x',
+): EquationOperation | OperationProblem {
   let move: ReturnType<typeof parseMove>
   try {
-    move = parseMove(source)
+    move = parseMove(source, letter)
   } catch (error) {
     if (error instanceof EquationParseError) return 'unreadable'
     throw error
@@ -39,9 +42,9 @@ export const isOperationProblem = (
   result: EquationOperation | OperationProblem,
 ): result is OperationProblem => typeof result === 'string'
 
-function parsedSide(source: string | undefined): Expr | null {
+function parsedSide(source: string | undefined, letter: Letter): Expr | null {
   try {
-    return parseExpression(source ?? '')
+    return parseExpression(source ?? '', letter)
   } catch (error) {
     if (error instanceof EquationParseError) return null
     throw error
@@ -58,9 +61,10 @@ export interface TypedCheck {
 export function checkTypedSides(
   typed: Partial<Record<Side, string>>,
   expected: Equation,
+  letter: Letter = 'x',
 ): TypedCheck {
   const sides = (['left', 'right'] as const).filter((side) => typed[side] !== undefined)
-  const parsed = sides.map((side) => ({ side, expr: parsedSide(typed[side]) }))
+  const parsed = sides.map((side) => ({ side, expr: parsedSide(typed[side], letter) }))
   return {
     wrong: parsed
       .filter(({ side, expr }) => !expr || !equivalent(expr, expected[side]))
