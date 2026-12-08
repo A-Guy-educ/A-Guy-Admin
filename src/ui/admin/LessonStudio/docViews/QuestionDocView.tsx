@@ -1,4 +1,5 @@
 import React from 'react'
+import { promptWithLines } from '@/infra/math/blanks/blanks_prompt'
 import type {
   QuestionSelectMcqBlock,
   QuestionSelectTrueFalseBlock,
@@ -35,10 +36,15 @@ function detectQuestionDir(text: string | undefined): 'rtl' | 'ltr' | undefined 
  */
 export const QuestionDocView: React.FC<QuestionDocViewProps> = ({ block }) => {
   const dir = detectQuestionDir(block.prompt?.value)
+  // A fill-in prompt shows each ___ as a numbered line.
+  const prompt =
+    block.type === 'question_free_response' && block.answer.blanks && block.prompt
+      ? { ...block.prompt, value: promptWithLines(block.prompt.value) }
+      : block.prompt
   const questionNode = (
     <>
       <div className="studio-doc-question-prompt">
-        <RichTextDocView block={block.prompt} placeholder="Untitled question" />
+        <RichTextDocView block={prompt} placeholder="Untitled question" />
       </div>
       {renderBody(block)}
     </>
@@ -66,6 +72,17 @@ export const QuestionDocView: React.FC<QuestionDocViewProps> = ({ block }) => {
 function renderBody(
   block: QuestionSelectMcqBlock | QuestionSelectTrueFalseBlock | QuestionFreeResponseBlock,
 ) {
+  if (block.type === 'question_free_response' && block.answer.blanks) {
+    return (
+      <div className="studio-doc-answer-line">
+        <span className="studio-doc-answer-key">
+          {block.answer.blanks
+            .map((blank, i) => `(${i + 1}) ${blank.acceptedAnswers.join(' / ')}`)
+            .join(' · ')}
+        </span>
+      </div>
+    )
+  }
   if (block.type === 'question_free_response') {
     const accepted = block.answer.acceptedAnswers ?? []
     return (

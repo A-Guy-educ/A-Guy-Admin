@@ -44,6 +44,7 @@ import { LatexBlockRenderer } from '../blocks/LatexBlockRenderer'
 import { MultiAxisRenderer } from '../blocks/MultiAxisRenderer'
 import { TrueFalseQuestion } from '../questions/TrueFalseQuestion'
 import { McqQuestion } from '../questions/McqQuestion'
+import { FillBlanksQuestion } from '../questions/FillBlanksQuestion'
 import { FreeResponseQuestion } from '../questions/FreeResponseQuestion'
 import { TableQuestion } from '../questions/TableQuestion'
 import { MatchingQuestion } from '../questions/MatchingQuestion'
@@ -113,6 +114,9 @@ function formatStudentAnswer(question: QuestionBlock, answer: UserAnswer): strin
   }
   if (answer.type === 'free_response') {
     return answer.value
+  }
+  if (answer.type === 'blanks') {
+    return answer.values.map((value, i) => `(${i + 1}) ${value}`).join(', ')
   }
   if (answer.type === 'table') {
     return Object.entries(answer.cellValues)
@@ -756,7 +760,17 @@ export function ExerciseRenderer({
                       t={t}
                     />
                   )}
-                  {question.type === 'question_free_response' && (
+                  {question.type === 'question_free_response' && question.answer.blanks && (
+                    <FillBlanksQuestion
+                      question={question}
+                      answer={answer}
+                      onChange={(ans) => handleAnswerChange(question.id, ans)}
+                      disabled={!!disabled}
+                      checkResult={checkResult}
+                      t={t}
+                    />
+                  )}
+                  {question.type === 'question_free_response' && !question.answer.blanks && (
                     <FreeResponseQuestion
                       question={question as QuestionFreeResponseBlock}
                       answer={answer}

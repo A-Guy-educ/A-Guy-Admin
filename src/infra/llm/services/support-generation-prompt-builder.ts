@@ -69,6 +69,16 @@ function extractAnswerText(block: ContentBlock): string {
   }
 
   if (block.type === 'question_free_response') {
+    const blanks = block.answer.blanks
+    if (blanks) {
+      const filled = blanks
+        .map((blank, i) => {
+          const choices = blank.choices ? ` (chosen from: ${blank.choices.join(' / ')})` : ''
+          return `Blank ${i + 1}: ${blank.acceptedAnswers.join(' or ')}${choices}`
+        })
+        .join('; ')
+      return `Fill in the blanks (each ___ in the question, in order). ${filled}`
+    }
     return `Accepted answers: ${block.answer.acceptedAnswers.join(', ')}`
   }
 

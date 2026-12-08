@@ -18,6 +18,7 @@ const STUDIO_BLOCK_MENU: ReadonlyArray<{ key: keyof typeof ExerciseBlockDefaults
     { key: 'question_mcq', label: 'Multiple choice' },
     { key: 'question_select', label: 'True / False' },
     { key: 'question_free_response', label: 'Free response' },
+    { key: 'question_fill_blanks', label: 'Fill in the blanks' },
     { key: 'question_table', label: 'Table' },
     { key: 'question_matching', label: 'Matching' },
     { key: 'question_equation', label: 'Equation' },

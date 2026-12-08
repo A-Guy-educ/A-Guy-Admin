@@ -11,6 +11,7 @@ import { GeometrySpecV1Schema } from '@/infra/contracts/graphics/geometry.v1'
 import { GuidedExplanationV1Schema } from '@/infra/contracts/guided-explanation/v1'
 import { analyzeAlgebra } from '@/infra/math/algebra/algebra_analysis'
 import { ALGEBRA_TECHNIQUES } from '@/infra/math/algebra/algebra_types'
+import { parseBlankPrompt } from '@/infra/math/blanks/blanks_prompt'
 import { analyzeEquation } from '@/infra/math/equation/equation_analysis'
 import { equationSourceOf } from '@/infra/math/equation/equation_source'
 
@@ -83,9 +84,35 @@ export const McqAnswerSchema = z
     }
   })
 
+// A choice blank lists 2–4 choices; its one accepted answer is the right choice.
+const BLANK_MAX_CHOICES = 4
+const BLANK_MAX_COUNT = 12
+
+export const FillBlankSchema = z
+  .object({
+    acceptedAnswers: z.array(z.string().trim().min(1)).min(1),
+    choices: z.array(z.string().trim().min(1)).min(2).max(BLANK_MAX_CHOICES).optional(),
+  })
+  .strict()
+  .superRefine((blank, ctx) => {
+    if (!blank.choices) return
+    if (new Set(blank.choices).size !== blank.choices.length) {
+      ctx.addIssue({ code: 'custom', message: 'Choices must differ', path: ['choices'] })
+    }
+    const [right, ...more] = blank.acceptedAnswers
+    if (more.length || !blank.choices.includes(right)) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Mark exactly one choice as right',
+        path: ['acceptedAnswers'],
+      })
+    }
+  })
+
 export const FreeResponseAnswerSchema = z
   .object({
     acceptedAnswers: z.array(z.string().min(1)).min(1),
+    blanks: z.array(FillBlankSchema).min(1).max(BLANK_MAX_COUNT).optional(),
   })
   .strict()
 
@@ -167,6 +194,26 @@ export const QuestionFreeResponseBlockSchema = z
     attachment: AttachmentLazySchema.optional(),
   })
   .strict()
+  .superRefine((block, ctx) => {
+    const blanks = block.answer.blanks
+    if (!blanks) return
+    const { parts, nested } = parseBlankPrompt(block.prompt.value)
+    const count = parts.filter((part) => part.kind === 'blank').length
+    if (count !== blanks.length) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `The prompt has ${count} blank(s) (___) but ${blanks.length} answer(s)`,
+        path: ['answer', 'blanks'],
+      })
+    }
+    for (const index of nested) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `Blank ${index + 1} is inside { } in a formula; move it out of the fraction or root`,
+        path: ['prompt'],
+      })
+    }
+  })
 
 // ---------------------------------
 // Zod: Latex Block

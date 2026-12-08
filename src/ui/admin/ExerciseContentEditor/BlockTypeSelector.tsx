@@ -15,6 +15,7 @@ import {
   List,
   Sigma,
   Table as TableIcon,
+  TextCursorInput,
   Triangle,
   X,
   Film,
@@ -63,6 +64,12 @@ export const BlockTypeSelector: React.FC<BlockTypeSelectorProps> = ({
       label: 'Free Response Question',
       description: 'Open-ended numeric or text answer',
       icon: <Edit3 size={20} />,
+    },
+    {
+      type: 'question_fill_blanks',
+      label: 'Fill in the blanks',
+      description: 'Boxes or dropdowns inside the text, like "Dani has ___ apples"',
+      icon: <TextCursorInput size={20} />,
     },
     {
       type: 'question_table',

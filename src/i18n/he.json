@@ -279,6 +279,8 @@
     "selectMultiple": "בחר את כל התשובות הנכונות",
     "selectOne": "בחר תשובה אחת",
     "enterAnswer": "הזן את התשובה שלך...",
+    "blankLabel": "מקום להשלמה {n}",
+    "blankChoose": "בחרו",
     "validationFailed": "לא ניתן לבדוק את התשובה. נסה שוב.",
     "validationError": "הבדיקה נכשלה",
     "connectionError": "שגיאת חיבור. בדוק את הרשת שלך.",
