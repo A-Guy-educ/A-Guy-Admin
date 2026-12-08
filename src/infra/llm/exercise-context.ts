@@ -23,6 +23,7 @@ import type {
   SvgBlock,
 } from '@/server/payload/collections/Exercises/types'
 import { ALGEBRA_TECHNIQUE_NAMES } from '@/infra/math/algebra/algebra_types'
+import { markLabel } from '@/infra/math/points/points_marking'
 
 export interface MediaItem {
   id: string
@@ -239,6 +240,11 @@ function formatGeometryBlock(block: QuestionGeometryBlock, index: number): strin
 function formatAxisBlock(block: QuestionAxisBlock, index: number): string {
   const prompt = truncateText(block.prompt.value, 100)
   const hint = block.hint ? ` | Hint: ${truncateText(block.hint.value, 50)}` : ''
+  if (block.answer?.kind === 'points') {
+    // The names only: the coordinates are the answer.
+    const names = block.answer.points.map((point, i) => markLabel(point, i)).join(', ')
+    return `${index}. [Question: Mark points on axes] ${prompt} | Points to mark: ${names}${hint}`
+  }
   return `${index}. [Question: Axis] ${prompt}${hint}`
 }
 

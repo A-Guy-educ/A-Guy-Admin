@@ -1,4 +1,5 @@
 import React from 'react'
+import { formatMarkPoints } from '@/infra/math/points/points_marking'
 import type { QuestionAxisBlock } from '@/server/payload/collections/Exercises/types'
 import { AxisRenderer } from '@/ui/shared/exerciserenderer/blocks/AxisRenderer'
 import { RichTextDocView } from './RichTextDocView'
@@ -9,8 +10,9 @@ interface AxisDocViewProps {
 
 /**
  * Read-only preview of an axis question: prompt above, live JSXGraph render
- * below. The graph gets `pointer-events: none` in CSS so clicks fall through
- * to the studio's click-to-edit wrapper.
+ * below, then the points the student must mark when it is a marking question.
+ * The graph gets `pointer-events: none` in CSS so clicks fall through to the
+ * studio's click-to-edit wrapper.
  */
 export const AxisDocView: React.FC<AxisDocViewProps> = ({ block }) => {
   return (
@@ -21,6 +23,13 @@ export const AxisDocView: React.FC<AxisDocViewProps> = ({ block }) => {
       <div className="studio-doc-graph-canvas">
         <AxisRenderer blockId={block.id} spec={block.axis} displaySize={block.displaySize} />
       </div>
+      {block.answer?.kind === 'points' && (
+        <div className="studio-doc-answer-line">
+          <span className="studio-doc-answer-key" dir="ltr">
+            Student marks: {formatMarkPoints(block.answer.points)}
+          </span>
+        </div>
+      )}
     </div>
   )
 }

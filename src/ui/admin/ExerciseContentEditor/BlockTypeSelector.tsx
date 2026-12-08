@@ -3,6 +3,7 @@
 import {
   ArrowRightLeft,
   CheckSquare,
+  Crosshair,
   Code,
   Edit3,
   Equal,
@@ -136,6 +137,12 @@ export const BlockTypeSelector: React.FC<BlockTypeSelectorProps> = ({
       label: 'Axis Graph',
       description: 'Coordinate graph with functions',
       icon: <LineChart size={20} />,
+    },
+    {
+      type: 'question_axis_points',
+      label: 'Mark points',
+      description: 'The student marks points on a coordinate plane',
+      icon: <Crosshair size={20} />,
     },
     {
       type: 'question_multi_axis',

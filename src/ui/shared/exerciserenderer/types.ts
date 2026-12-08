@@ -9,6 +9,7 @@ import type {
   FillBlank,
   LatexBlock,
   QuestionAlgebraBlock,
+  QuestionAxisBlock,
   QuestionEquationBlock,
   QuestionProofBlock,
   QuestionMatchingBlock,
@@ -19,12 +20,14 @@ import type {
   MediaBlock,
 } from '@/server/payload/collections/Exercises/types'
 import type { EquationOperation } from '@/infra/math/equation/equation_types'
+import type { MarkPointsAnswer, PlanePoint } from '@/infra/math/points/points_marking'
 
 export type {
   EquationStep,
   FillBlank,
   LatexBlock,
   QuestionAlgebraBlock,
+  QuestionAxisBlock,
   QuestionEquationBlock,
   QuestionProofBlock,
   QuestionMatchingBlock,
@@ -49,6 +52,8 @@ export type UserAnswer =
   | { type: 'equation'; completedSteps: number; operations?: EquationOperation[] }
   // Algebra techniques record the key of each correct line chosen.
   | { type: 'algebra'; steps: string[] }
+  // Marked points, one slot per target point; null where nothing is marked yet.
+  | { type: 'points'; points: Array<PlanePoint | null> }
   | { type: 'svg'; selectedHotspotIds: string[] }
 
 export interface TableCellResult {
@@ -187,6 +192,15 @@ export type QuestionBlock =
   | QuestionEquationBlock
   | QuestionAlgebraBlock
   | QuestionProofBlock
+  | MarkPointsBlock
+
+/** An axis question the student answers by marking points; other axis blocks only draw. */
+export type MarkPointsBlock = QuestionAxisBlock & { answer: MarkPointsAnswer }
+
+export function isMarkPointsBlock(block: { type: string }): block is MarkPointsBlock {
+  const answer = (block as { answer?: { kind?: unknown } }).answer
+  return block.type === 'question_axis' && answer?.kind === 'points'
+}
 
 export interface HtmlBlock {
   id: string

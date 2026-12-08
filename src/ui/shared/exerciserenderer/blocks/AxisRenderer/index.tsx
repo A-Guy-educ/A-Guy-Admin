@@ -26,9 +26,13 @@ interface AxisRendererProps {
   spec: AxisSpecV1
   /** Legacy — see note on `DisplaySize` above. Unused in sizing math. */
   displaySize?: DisplaySize
+  /** Overrides the spec's `interactive` flag (a board the student marks points on needs events). */
+  interactive?: boolean
+  /** Called with the board once the spec is drawn, for layers drawn on top. */
+  onBoard?: (board: JXG.Board) => void
 }
 
-export function AxisRenderer({ blockId, spec }: AxisRendererProps) {
+export function AxisRenderer({ blockId, spec, interactive, onBoard }: AxisRendererProps) {
   // Guard against callers that pass an axis block with a missing `axis` field.
   // Previously `renderAxisSpec(board, undefined)` threw `Cannot read
   // properties of undefined (reading 'elements')` and crashed the whole
@@ -39,8 +43,9 @@ export function AxisRenderer({ blockId, spec }: AxisRendererProps) {
     (board: JXG.Board) => {
       if (!hasSpec) return
       renderAxisSpec(board, spec)
+      onBoard?.(board)
     },
-    [spec, hasSpec],
+    [spec, hasSpec, onBoard],
   )
 
   const boundingBox = useMemo<[number, number, number, number]>(() => {
@@ -107,7 +112,7 @@ export function AxisRenderer({ blockId, spec }: AxisRendererProps) {
           origin: spec.axes.origin,
         }}
         onBoardReady={handleBoardReady}
-        interactive={spec.interactive !== false}
+        interactive={interactive ?? spec.interactive !== false}
         className="border-border"
       />
     </div>

@@ -11,6 +11,7 @@ import type { GeometrySpecV1 } from '@/infra/contracts/graphics/geometry.v1'
 import type { AlgebraTechnique } from '@/infra/math/algebra/algebra_types'
 import type { FillBlank } from '@/infra/math/blanks/blanks_match'
 import type { IndependenceLevel } from '@/infra/math/equation/equation_independence'
+import type { MarkPointsAnswer } from '@/infra/math/points/points_marking'
 
 // ---------------------------------
 // Inline Rich Text (used inside question blocks - NO id)
@@ -398,7 +399,8 @@ export interface QuestionAxisBlock {
   layout?: GraphLayout
   axis: AxisSpecV1
   displaySize?: 'xsmall' | 'small' | 'medium' | 'large' | 'full'
-  answer?: QuestionAnswer
+  /** With `kind: 'points'` the student marks the points on the board. */
+  answer?: QuestionAnswer | MarkPointsAnswer
   hint?: InlineRichText
   solution?: InlineRichText
   fullSolution?: InlineRichText
