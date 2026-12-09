@@ -3,21 +3,29 @@
  * Logic for checking user answers against correct answers
  */
 
-import type {
-  QuestionAlgebraBlock,
-  QuestionBlock,
-  QuestionFreeResponseBlock,
-  QuestionEquationBlock,
-  QuestionMatchingBlock,
-  SvgBlock,
-  UserAnswer,
-  CheckResult,
+import {
+  isMarkPointsBlock,
+  type MarkPointsBlock,
+  type QuestionAlgebraBlock,
+  type QuestionBlock,
+  type QuestionFreeResponseBlock,
+  type QuestionEquationBlock,
+  type QuestionMatchingBlock,
+  type SvgBlock,
+  type UserAnswer,
+  type CheckResult,
 } from '../types'
 import { applyMoves, stateSolutions } from '@/infra/math/equation/equation_solver'
 import { dynamicEquationOf } from '@/infra/math/equation/equation_source'
 import { algebraExpressionOf } from '@/infra/math/algebra/algebra_analysis'
 import { isAlgebraDone, replayAlgebra } from '@/infra/math/algebra/algebra_solver'
 import { checkBlanks, type FillBlank } from '@/infra/math/blanks/blanks_match'
+import {
+  checkMarks,
+  formatPoint,
+  markLabel,
+  type PlanePoint,
+} from '@/infra/math/points/points_marking'
 import { replaySystem, startSystem, systemStage } from '@/infra/math/system/system_moves'
 import { readSavedMethod, readSavedMoves } from '@/infra/math/system/system_saved'
 import { systemPairOf } from '@/infra/math/system/system_source'
@@ -131,6 +139,11 @@ export async function checkQuestionAnswer(
       }
       return { isCorrect: isAlgebraSolved(question, answer) }
     }
+
+    case 'question_axis':
+      if (!isMarkPointsBlock(question))
+        return { isCorrect: false, message: messages.invalidAnswerType }
+      return checkMarkedPoints(question, answer, messages)
   }
 }
 
@@ -212,6 +225,47 @@ function checkBlankAnswer(
   return right === blanks.length
     ? { isCorrect: true }
     : { isCorrect: false, message: `${right}/${blanks.length}` }
+}
+
+const isPlanePoint = (value: unknown): value is PlanePoint =>
+  typeof value === 'object' &&
+  value !== null &&
+  Number.isFinite((value as PlanePoint).x) &&
+  Number.isFinite((value as PlanePoint).y)
+
+/**
+ * The student's point in each slot of a marking question. Answers come back
+ * from browser storage unvalidated, so anything unreadable is left unmarked.
+ */
+export function readMarkedPoints(answer: UserAnswer, count: number): Array<PlanePoint | null> {
+  const saved = answer.type === 'points' && Array.isArray(answer.points) ? answer.points : []
+  return Array.from({ length: count }, (_, i) => {
+    const point = saved[i]
+    return isPlanePoint(point) ? { x: point.x, y: point.y } : null
+  })
+}
+
+/** Right when every point is in place; otherwise how many are, like matching. */
+function checkMarkedPoints(
+  question: MarkPointsBlock,
+  answer: UserAnswer,
+  messages: AnswerErrorMessages,
+): CheckResult {
+  const targets = question.answer.points
+  const marked = readMarkedPoints(answer, targets.length)
+  if (marked.every((point) => !point)) return { isCorrect: false, message: messages.selectAnAnswer }
+  const { right } = checkMarks(targets, marked)
+  return right === targets.length
+    ? { isCorrect: true }
+    : { isCorrect: false, message: `${right}/${targets.length}` }
+}
+
+/** `A(2, 3), B(?)`: the student's points for the tutor. */
+export function formatMarkedPoints(question: MarkPointsBlock, answer: UserAnswer): string {
+  const targets = question.answer.points
+  return readMarkedPoints(answer, targets.length)
+    .map((point, i) => `${markLabel(targets[i], i)}${point ? formatPoint(point) : '(?)'}`)
+    .join(', ')
 }
 
 /**
@@ -357,5 +411,7 @@ export function getInitialAnswer(question: QuestionBlock): UserAnswer {
         : { type: 'equation', completedSteps: 0 }
     case 'question_algebra':
       return { type: 'algebra', steps: [] }
+    case 'question_axis':
+      return { type: 'points', points: question.answer.points.map(() => null) }
   }
 }

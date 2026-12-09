@@ -28,6 +28,7 @@ import type {
   UserAnswer,
   CheckResult,
 } from '../types'
+import { isMarkPointsBlock } from '../types'
 import type { GeometrySpecV1, AxisSpecV1 } from '@/infra/contracts'
 import type { DisplaySize } from '../blocks/AxisRenderer'
 import { FadeIn } from '@/ui/shared/components/motion'
@@ -51,6 +52,7 @@ import { MatchingQuestion } from '../questions/MatchingQuestion'
 import { EquationQuestion } from '../questions/EquationQuestion'
 import { AlgebraQuestion } from '../questions/AlgebraQuestion'
 import { ProofQuestion } from '../questions/ProofQuestion'
+import { AxisPointsQuestion } from '../questions/AxisPointsQuestion'
 import { QuestionCard } from '../components/QuestionCard'
 import { HelpSystem } from '../components/HelpSystem'
 import { useHelpSystem } from '../hooks/useHelpSystem'
@@ -60,6 +62,7 @@ import {
   isAutoGradedAnswer,
   checkSvgAnswer,
   getInitialSvgAnswer,
+  formatMarkedPoints,
   type AnswerErrorMessages,
 } from '../utils/answerChecking'
 import { MediaMapProvider } from '../context/MediaMapContext'
@@ -126,6 +129,9 @@ function formatStudentAnswer(question: QuestionBlock, answer: UserAnswer): strin
   if (answer.type === 'matching') {
     return answer.connections.map((c) => `${c.leftId} → ${c.rightId}`).join(', ')
   }
+  if (answer.type === 'points' && isMarkPointsBlock(question)) {
+    return formatMarkedPoints(question, answer)
+  }
   return ''
 }
 
@@ -174,7 +180,8 @@ export function ExerciseRenderer({
       block.type === 'question_matching' ||
       block.type === 'question_equation' ||
       block.type === 'question_algebra' ||
-      block.type === 'question_proof',
+      block.type === 'question_proof' ||
+      isMarkPointsBlock(block),
   ) as QuestionBlock[]
 
   // Help system state (hint/guiding/solution per question)
@@ -490,7 +497,8 @@ export function ExerciseRenderer({
                   </GraphWithPrompt>
                 )
               }
-              if (b.type === ('question_axis' as string)) {
+              // Axis blocks only draw, unless the student marks points on them (a question).
+              if (b.type === ('question_axis' as string) && !isMarkPointsBlock(b)) {
                 const axisBlock = b as ContentBlock & {
                   axis?: AxisSpecV1
                   displaySize?: DisplaySize
@@ -675,7 +683,8 @@ export function ExerciseRenderer({
                 block.type === 'question_matching' ||
                 block.type === 'question_equation' ||
                 block.type === 'question_algebra' ||
-                block.type === 'question_proof'
+                block.type === 'question_proof' ||
+                isMarkPointsBlock(block)
               ) {
                 questionIndex++
               }
@@ -826,6 +835,16 @@ export function ExerciseRenderer({
                       question={question as QuestionAlgebraBlock}
                       answer={answer}
                       onChange={(ans) => handleAnswerChange(question.id, ans)}
+                      t={t}
+                    />
+                  )}
+                  {question.type === 'question_axis' && (
+                    <AxisPointsQuestion
+                      question={question}
+                      answer={answer}
+                      onChange={(ans) => handleAnswerChange(question.id, ans)}
+                      disabled={!!disabled}
+                      checkResult={checkResult}
                       t={t}
                     />
                   )}

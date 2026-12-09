@@ -473,6 +473,30 @@ export const ExerciseBlockDefaults = {
     fullSolution: DEFAULT_HINT_SOLUTION(),
   }),
 
+  // An axis question the student answers by marking two named points.
+  question_axis_points: (): QuestionAxisBlock => ({
+    ...ExerciseBlockDefaults.question_axis(),
+    prompt: {
+      type: 'rich_text',
+      format: 'md-math-v1',
+      value: 'Mark the points $A(2, 3)$ and $B(-4, 1)$.',
+      mediaIds: [],
+    },
+    axis: {
+      ...ExerciseBlockDefaults.question_axis().axis,
+      viewportMode: 'manual',
+      viewport: { xMin: -6, xMax: 6, yMin: -6, yMax: 6 },
+    },
+    answer: {
+      kind: 'points',
+      points: [
+        { label: 'A', x: 2, y: 3 },
+        { label: 'B', x: -4, y: 1 },
+      ],
+      snap: 1,
+    },
+  }),
+
   question_multi_axis: (): QuestionMultiAxisBlock => ({
     id: generateId(),
     type: 'question_multi_axis',

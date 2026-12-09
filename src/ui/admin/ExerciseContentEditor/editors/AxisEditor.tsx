@@ -1,7 +1,9 @@
 'use client'
 
-import React from 'react'
+import React, { useMemo } from 'react'
 import type { QuestionAxisBlock, GraphLayout } from '@/server/payload/collections/Exercises/types'
+import { resolveViewport } from '@/infra/utils/graphics/viewport-utils'
+import { MarkPointsPanel } from '../components/axis/MarkPointsPanel'
 import { AxisSpecEditor } from './AxisSpecEditor'
 import { InlineRichTextEditor } from './InlineRichTextEditor'
 
@@ -11,6 +13,8 @@ interface AxisEditorProps {
 }
 
 export const AxisEditor: React.FC<AxisEditorProps> = ({ block, onChange }) => {
+  const bounds = useMemo(() => resolveViewport(block.axis), [block.axis])
+  const marking = block.answer?.kind === 'points' ? block.answer : undefined
   return (
     <div className="axis-editor">
       <div className="question-editor-section">
@@ -61,10 +65,20 @@ export const AxisEditor: React.FC<AxisEditorProps> = ({ block, onChange }) => {
       </div>
 
       <div className="question-editor-section">
+        <label className="question-editor-label">Answer</label>
+        <MarkPointsPanel
+          answer={marking}
+          bounds={bounds}
+          onChange={(answer) => onChange({ ...block, answer })}
+        />
+      </div>
+
+      <div className="question-editor-section">
         <AxisSpecEditor
           canvasId={`axis-canvas-${block.id}`}
           spec={block.axis}
           onChange={(axis) => onChange({ ...block, axis })}
+          answerPoints={marking?.points}
         />
       </div>
     </div>

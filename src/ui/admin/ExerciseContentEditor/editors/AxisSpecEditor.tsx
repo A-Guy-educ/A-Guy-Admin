@@ -2,6 +2,7 @@
 
 import React, { useCallback } from 'react'
 import type { AxisSpecV1 } from '@/infra/contracts/graphics/axis.v1'
+import type { MarkPoint } from '@/infra/math/points/points_marking'
 import { AxisCanvas } from '../components/axis/AxisCanvas'
 import { AxisConfigPanel } from '../components/axis/AxisConfigPanel'
 import { AxisPointsPanel } from '../components/axis/AxisPointsPanel'
@@ -17,6 +18,8 @@ interface AxisSpecEditorProps {
   canvasId: string
   spec: AxisSpecV1
   onChange: (spec: AxisSpecV1) => void
+  /** Points the student must mark, shown on the canvas for the author only. */
+  answerPoints?: MarkPoint[]
 }
 
 /**
@@ -24,7 +27,12 @@ interface AxisSpecEditorProps {
  * both the standalone `question_axis` block editor and the attachment editor
  * render the same UI.
  */
-export const AxisSpecEditor: React.FC<AxisSpecEditorProps> = ({ canvasId, spec, onChange }) => {
+export const AxisSpecEditor: React.FC<AxisSpecEditorProps> = ({
+  canvasId,
+  spec,
+  onChange,
+  answerPoints,
+}) => {
   const updateAxis = useCallback(
     (updates: Partial<AxisSpecV1>) => {
       onChange({ ...spec, ...updates })
@@ -112,7 +120,12 @@ export const AxisSpecEditor: React.FC<AxisSpecEditorProps> = ({ canvasId, spec, 
       </div>
 
       <div className="graph-editor-canvas">
-        <AxisCanvas id={canvasId} axis={spec} onPointMoved={handlePointMoved} />
+        <AxisCanvas
+          id={canvasId}
+          axis={spec}
+          onPointMoved={handlePointMoved}
+          answerPoints={answerPoints}
+        />
       </div>
     </div>
   )

@@ -9,6 +9,7 @@ import { ALGEBRA_TECHNIQUE_NAMES } from '@/infra/math/algebra/algebra_types'
 import { solveEquation } from '@/infra/math/equation/equation_analysis'
 import { fractionLatex } from '@/infra/math/equation/equation_fraction'
 import { dynamicEquationOf } from '@/infra/math/equation/equation_source'
+import { formatMarkPoints } from '@/infra/math/points/points_marking'
 import { analyzeSystem } from '@/infra/math/system/system_analysis'
 import { systemSourcesOf } from '@/infra/math/system/system_source'
 
@@ -146,6 +147,10 @@ function extractAnswerText(block: ContentBlock): string {
       )
       .join('; ')
     return `Proof (claim | reason): ${rows}`
+  }
+
+  if (block.type === 'question_axis' && block.answer?.kind === 'points') {
+    return `The student marks these points on the coordinate plane: ${formatMarkPoints(block.answer.points)}`
   }
 
   return '(answer not extractable for this block type)'

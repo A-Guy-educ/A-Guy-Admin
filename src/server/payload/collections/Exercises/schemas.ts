@@ -14,6 +14,8 @@ import { ALGEBRA_TECHNIQUES } from '@/infra/math/algebra/algebra_types'
 import { parseBlankPrompt } from '@/infra/math/blanks/blanks_prompt'
 import { analyzeEquation } from '@/infra/math/equation/equation_analysis'
 import { equationSourceOf } from '@/infra/math/equation/equation_source'
+import { markPointsProblem } from '@/infra/math/points/points_marking'
+import { resolveViewport } from '@/infra/utils/graphics/viewport-utils'
 import { analyzeSystem } from '@/infra/math/system/system_analysis'
 import { systemSourcesOf } from '@/infra/math/system/system_source'
 import { SYSTEM_METHODS } from '@/infra/math/system/system_types'
@@ -691,6 +693,28 @@ const QuestionAnswerSchema = z.discriminatedUnion('kind', [
 ])
 
 // ---------------------------------
+// Zod: Axis Answer Schema (the generic answers, or points the student marks)
+// ---------------------------------
+const MarkPointSchema = z
+  .object({
+    x: z.number(),
+    y: z.number(),
+    label: z.string().trim().min(1).max(3).optional(),
+  })
+  .strict()
+
+const AxisAnswerSchema = z.discriminatedUnion('kind', [
+  ...QuestionAnswerSchema.options,
+  z
+    .object({
+      kind: z.literal('points'),
+      points: z.array(MarkPointSchema),
+      snap: z.number().positive().optional(),
+    })
+    .strict(),
+])
+
+// ---------------------------------
 // Zod: Graph Layout Enum
 // ---------------------------------
 const GraphLayoutSchema = z
@@ -736,12 +760,17 @@ export const QuestionAxisBlockSchema = z
     layout: GraphLayoutSchema,
     axis: AxisSpecV1Schema,
     displaySize: DisplaySizeSchema,
-    answer: QuestionAnswerSchema.optional(),
+    answer: AxisAnswerSchema.optional(),
     hint: InlineRichTextSchema.optional(),
     solution: InlineRichTextSchema.optional(),
     fullSolution: InlineRichTextSchema.optional(),
   })
   .strict()
+  .superRefine((block, ctx) => {
+    if (block.answer?.kind !== 'points') return
+    const problem = markPointsProblem(block.answer, resolveViewport(block.axis))
+    if (problem) ctx.addIssue({ code: 'custom', message: problem, path: ['answer'] })
+  })
 
 // ---------------------------------
 // Zod: Question Attachment Schema
