@@ -614,7 +614,9 @@ function getBlockTypeLabel(block: ContentBlock): string {
   if (block.type === 'question_table') return 'Table Question'
   if (block.type === 'html') return 'HTML Block'
   if (block.type === 'question_matching') return 'Matching'
-  if (block.type === 'question_equation') return 'Equation'
+  if (block.type === 'question_equation') {
+    return block.mode === 'system' ? 'System of equations' : 'Equation'
+  }
   if (block.type === 'question_algebra') return 'Algebra technique'
   if (block.type === 'question_proof') return 'Proof'
   if (block.type === 'svg') return 'SVG Image'

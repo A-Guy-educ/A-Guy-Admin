@@ -19,6 +19,7 @@ import type {
   MediaBlock,
 } from '@/server/payload/collections/Exercises/types'
 import type { EquationOperation } from '@/infra/math/equation/equation_types'
+import type { SystemMethod, SystemMove } from '@/infra/math/system/system_types'
 
 export type {
   EquationStep,
@@ -49,6 +50,8 @@ export type UserAnswer =
   | { type: 'equation'; completedSteps: number; operations?: EquationOperation[] }
   // Algebra techniques record the key of each correct line chosen.
   | { type: 'algebra'; steps: string[] }
+  // Systems of equations record the method (when the student picks it) and every move.
+  | { type: 'system'; method: SystemMethod | null; moves: SystemMove[] }
   | { type: 'svg'; selectedHotspotIds: string[] }
 
 export interface TableCellResult {

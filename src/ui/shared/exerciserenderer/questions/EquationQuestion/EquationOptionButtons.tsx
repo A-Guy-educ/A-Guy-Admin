@@ -2,7 +2,7 @@ import React from 'react'
 import { cn } from '@/infra/utils/ui'
 import { MathMarkdown } from '@/ui/shared/primitives/MathMarkdown'
 import { operationLatex } from '@/infra/math/equation/equation_latex'
-import type { EquationOperation } from '@/infra/math/equation/equation_types'
+import type { EquationOperation, Letter } from '@/infra/math/equation/equation_types'
 import { HintLink } from '../shared/HintLink'
 import { REWRITE_LABEL_KEYS } from './equationLabels'
 
@@ -10,6 +10,8 @@ interface EquationOptionButtonsProps {
   options: EquationOperation[]
   onChoose: (operation: EquationOperation) => void
   onHint: () => void
+  /** The unknown's letter, y in the second part of a system. */
+  letter?: Letter
   t: (key: string) => string
 }
 
@@ -18,6 +20,7 @@ export function EquationOptionButtons({
   options,
   onChoose,
   onHint,
+  letter,
   t,
 }: EquationOptionButtonsProps) {
   return (
@@ -34,7 +37,7 @@ export function EquationOptionButtons({
         )}
       >
         {options.map((operation) => {
-          const label = operationLatex(operation)
+          const label = operationLatex(operation, letter)
           const rewriteKey = REWRITE_LABEL_KEYS[operation.kind]
           return (
             <button

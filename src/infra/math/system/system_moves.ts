@@ -55,7 +55,8 @@ export const otherIndex = (index: PairIndex): PairIndex => (index === 0 ? 1 : 0)
 export function systemStage(state: SystemState): SystemStage {
   const known = LETTERS.filter((letter) => state.found[letter] !== undefined)
   if (known.length === 2) return 'done'
-  if (state.single) return 'single'
+  // A solved one-unknown equation stays in the state (its last line is shown) once its letter is found.
+  if (state.single && state.found[state.single.letter] === undefined) return 'single'
   return known.length ? 'back' : 'reduce'
 }
 
@@ -167,11 +168,11 @@ export function toSingle(eq: Equation): SingleEquation | null {
   return { letter: letters[0], state: [asUnknown(eq)] }
 }
 
-/** Once the one-unknown equation reads letter = k, record k and go back to the pair. */
+/** Once the one-unknown equation reads letter = k, record k (its lines stay, solved). */
 function settle(state: SystemState): SystemState {
   const values = state.single && stateSolutions(state.single.state)
   if (!state.single || !values?.length) return state
-  return { ...state, single: null, found: { ...state.found, [state.single.letter]: values[0] } }
+  return { ...state, found: { ...state.found, [state.single.letter]: values[0] } }
 }
 
 const withEquation = (pair: Pair, index: PairIndex, eq: Equation): Pair =>

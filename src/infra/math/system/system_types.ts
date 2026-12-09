@@ -56,7 +56,7 @@ export interface SystemState {
   original: Pair
   /** The pair as it stands now, after isolating or multiplying. */
   pair: Pair
-  /** The one-unknown equation being solved, once the pair is reduced. */
+  /** The latest one-unknown equation, being solved or (once its letter is found) solved. */
   single: SingleEquation | null
   /** The values found so far. */
   found: Partial<Record<Letter, Fraction>>
