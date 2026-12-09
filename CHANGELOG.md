@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- feat(exercises): Let students mark points on an axis question ([#841](https://github.com/A-Guy-educ/A-Guy-Admin/pull/841)) — @aguyshayb
 - feat(exercises): Add a system mode to the equation block ([#840](https://github.com/A-Guy-educ/A-Guy-Admin/pull/840)) — @aguyshayb
 - feat(math): Add an engine for systems of two linear equations ([#838](https://github.com/A-Guy-educ/A-Guy-Admin/pull/838)) — @aguyshayb
 - feat(exercises): Add fill-in-the-blanks mode to free-response questions ([#837](https://github.com/A-Guy-educ/A-Guy-Admin/pull/837)) — @aguyshayb
