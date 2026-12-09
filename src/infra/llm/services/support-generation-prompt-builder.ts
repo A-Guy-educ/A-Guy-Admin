@@ -10,6 +10,8 @@ import { solveEquation } from '@/infra/math/equation/equation_analysis'
 import { fractionLatex } from '@/infra/math/equation/equation_fraction'
 import { dynamicEquationOf } from '@/infra/math/equation/equation_source'
 import { formatMarkPoints } from '@/infra/math/points/points_marking'
+import { analyzeSystem } from '@/infra/math/system/system_analysis'
+import { systemSourcesOf } from '@/infra/math/system/system_source'
 
 export interface SupportPromptInput {
   block: ContentBlock
@@ -104,6 +106,16 @@ function extractAnswerText(block: ContentBlock): string {
       })
       .join('; ')
     return `Matching pairs: ${pairs}`
+  }
+
+  if (block.type === 'question_equation' && block.mode === 'system') {
+    const sources = systemSourcesOf(block)
+    const analysis = sources && analyzeSystem(sources, block.systemMethod ?? null)
+    const method = block.systemMethod ? `by ${block.systemMethod}` : 'by a method the student picks'
+    const solution = analysis?.ok
+      ? ` Solution: x = ${fractionLatex(analysis.solution.x)}, y = ${fractionLatex(analysis.solution.y)}.`
+      : ''
+    return `System of equations: ${block.source}; ${block.secondSource}, solved ${method}.${solution}`
   }
 
   if (block.type === 'question_equation') {

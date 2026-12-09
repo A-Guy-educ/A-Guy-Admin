@@ -11,9 +11,11 @@ import { generateId } from '@/server/payload/collections/Exercises/types'
 import { analyzeEquation } from '@/infra/math/equation/equation_analysis'
 import { equationLatex } from '@/infra/math/equation/equation_latex'
 import { equationSourceOf } from '@/infra/math/equation/equation_source'
+import { systemPairOf } from '@/infra/math/system/system_source'
 import { IndependenceFields } from '../components/IndependenceFields'
 import { EquationSidesFields } from '../components/equation/EquationSidesFields'
 import { EquationSourceField } from '../components/equation/EquationSourceField'
+import { SystemSourceFields, type SystemSources } from '../components/equation/SystemSourceFields'
 import { EquationStepEditor } from '../components/equation/EquationStepEditor'
 import { InlineRichTextEditor } from './InlineRichTextEditor'
 import { HintSolutionPanel } from './HintSolutionPanel'
@@ -46,10 +48,19 @@ const EQUATION_LEVELS = [
   { level: 4 as const, name: 'Write the move and both sides' },
 ]
 
-/** Seed dynamic mode from the steps-mode equation when the solver can take it. */
+const SYSTEM_LEVELS = [
+  { level: 1 as const, name: 'Choose the next line or move' },
+  { level: 2 as const, name: 'Complete the next line, or write the right side' },
+  { level: 3 as const, name: 'Write the next line' },
+  { level: 4 as const, name: 'Write every line and move, with no options' },
+]
+
+const DEFAULT_SYSTEM: SystemSources = { source: '2x + y = 7', secondSource: 'x - y = 2' }
+
+/** Seed dynamic mode from the steps-mode equation (or a system's first) when the solver can take it. */
 function initialSource(block: QuestionEquationBlock): string {
   const existing = equationSourceOf(block)
-  if (existing) return existing
+  if (existing && analyzeEquation(existing).ok) return existing
   const typed = `${block.equation.left} = ${block.equation.right}`
   return analyzeEquation(typed).ok ? typed : DEFAULT_SOURCE
 }
@@ -61,12 +72,30 @@ function withSource(block: QuestionEquationBlock, source: string): QuestionEquat
   return { ...block, source, linear: undefined, equation }
 }
 
+const systemSources = (block: QuestionEquationBlock): SystemSources => ({
+  source: block.source ?? '',
+  secondSource: block.secondSource ?? '',
+  systemMethod: block.systemMethod,
+})
+
+/** Store both equations and the method; `equation` mirrors the first when it parses. */
+function withSystem(block: QuestionEquationBlock, sources: SystemSources): QuestionEquationBlock {
+  const pair = systemPairOf(sources)
+  const equation = pair ? equationLatex(pair[0]) : block.equation
+  return { ...block, ...sources, linear: undefined, equation }
+}
+
 const MODE_OPTIONS: Array<{ value: EquationMode; label: string; help: string }> = [
   { value: 'steps', label: 'Fixed steps', help: 'You write every step, its options and result.' },
   {
     value: 'dynamic',
     label: 'Dynamic',
     help: 'Options are generated after every choice until x is isolated, then checked by substitution.',
+  },
+  {
+    value: 'system',
+    label: 'System of equations',
+    help: 'Two equations in x and y, solved by substitution or elimination, one line at a time.',
   },
 ]
 
@@ -84,6 +113,11 @@ export const EquationEditor: React.FC<EquationEditorProps> = ({ block, onChange 
   const setMode = (next: EquationMode) => {
     if (next === 'dynamic') {
       onChange({ ...withSource(block, initialSource(block)), mode: next })
+      return
+    }
+    if (next === 'system') {
+      const kept = block.secondSource ? systemSources(block) : DEFAULT_SYSTEM
+      onChange({ ...withSystem(block, kept), mode: next })
       return
     }
     const steps = block.steps.length ? block.steps : [createStep()]
@@ -120,7 +154,22 @@ export const EquationEditor: React.FC<EquationEditorProps> = ({ block, onChange 
         </div>
       </div>
 
-      {mode === 'dynamic' ? (
+      {mode === 'system' ? (
+        <>
+          <div className="question-editor-section">
+            <label className="question-editor-label">Equations</label>
+            <SystemSourceFields
+              value={systemSources(block)}
+              blockId={block.id}
+              onChange={(sources) => onChange(withSystem(block, sources))}
+            />
+          </div>
+          <div className="question-editor-section">
+            <label className="question-editor-label">Independence</label>
+            <IndependenceFields block={block} levels={SYSTEM_LEVELS} onChange={onChange} />
+          </div>
+        </>
+      ) : mode === 'dynamic' ? (
         <>
           <div className="question-editor-section">
             <label className="question-editor-label">Equation</label>

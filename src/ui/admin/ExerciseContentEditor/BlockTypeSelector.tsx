@@ -2,6 +2,7 @@
 
 import {
   ArrowRightLeft,
+  Braces,
   CheckSquare,
   Crosshair,
   Code,
@@ -101,6 +102,12 @@ export const BlockTypeSelector: React.FC<BlockTypeSelectorProps> = ({
       label: 'Equation',
       description: 'Solve an equation step by step, choosing an operation for both sides',
       icon: <Equal size={20} />,
+    },
+    {
+      type: 'question_equation_system',
+      label: 'System of equations',
+      description: 'Two equations in x and y, solved by substitution or elimination',
+      icon: <Braces size={20} />,
     },
     {
       type: 'question_algebra',

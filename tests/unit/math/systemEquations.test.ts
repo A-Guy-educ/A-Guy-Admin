@@ -20,6 +20,9 @@ import {
   typedSystemMove,
 } from '@/infra/math/system/system_typed'
 import type { SystemMethod, SystemMove, SystemState } from '@/infra/math/system/system_types'
+import { readSavedMoves } from '@/infra/math/system/system_saved'
+import { pairLatex, systemPairOf } from '@/infra/math/system/system_source'
+import { systemAnswerSummary } from '@/infra/math/system/system_summary'
 
 const system = (a: string, b: string) =>
   startSystem([parseEquation(a, 'xy'), parseEquation(b, 'xy')])
@@ -272,5 +275,37 @@ describe('authoring checks', () => {
     expect(lines.map((l) => l.holds)).toEqual([true, true])
     expect(lines[0].substituted.left).toBe('2 \\cdot \\left(3\\right) + \\left(1\\right)')
     expect(lines[0].evaluated).toEqual({ left: '7', right: '7' })
+  })
+})
+
+describe('system blocks', () => {
+  it('prints the pair under one brace, numbered', () => {
+    const pair = systemPairOf({ source: '2x + y = 7', secondSource: 'x - y = 2' })!
+    expect(pairLatex(pair)).toBe(
+      String.raw`\begin{cases} 2x + y = 7 & (1) \\ x - y = 2 & (2) \end{cases}`,
+    )
+    expect(systemPairOf({ source: '2x + y = 7' })).toBeNull()
+  })
+
+  it('reads saved moves up to the first unreadable one', () => {
+    expect(
+      readSavedMoves([
+        { kind: 'scale', index: 0, value: { n: 2, d: 1 } },
+        { kind: 'scale', index: 0, value: 2 },
+        { kind: 'back', into: 1 },
+      ]),
+    ).toEqual([{ kind: 'scale', index: 0, value: { n: 2, d: 1 } }])
+    expect(readSavedMoves('nope')).toEqual([])
+  })
+
+  it('sums up the student’s lines for the tutor', () => {
+    const start = system('2x + y = 7', 'x - y = 2')
+    const moves: SystemMove[] = [
+      { kind: 'isolate', index: 0, letter: 'y' },
+      { kind: 'substitute', from: 0 },
+    ]
+    expect(systemAnswerSummary(start, 'substitution', moves)).toBe(
+      String.raw`substitution, 2 moves: y = -2x + 7; x - \left(-2x + 7\right) = 2`,
+    )
   })
 })

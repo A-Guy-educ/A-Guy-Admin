@@ -346,6 +346,21 @@ export const ExerciseBlockDefaults = {
     fullSolution: DEFAULT_HINT_SOLUTION(),
   }),
 
+  // An equation block in system mode: two equations in x and y, method left to the student.
+  question_equation_system: (): QuestionEquationBlock => ({
+    id: generateId(),
+    type: 'question_equation',
+    prompt: DEFAULT_HINT_SOLUTION(),
+    mode: 'system',
+    equation: { left: '2x + y', right: '7' },
+    steps: [],
+    source: '2x + y = 7',
+    secondSource: 'x - y = 2',
+    hint: DEFAULT_HINT_SOLUTION(),
+    solution: DEFAULT_HINT_SOLUTION(),
+    fullSolution: DEFAULT_HINT_SOLUTION(),
+  }),
+
   question_algebra: (): QuestionAlgebraBlock => ({
     id: generateId(),
     type: 'question_algebra',

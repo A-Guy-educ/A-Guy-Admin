@@ -16,6 +16,9 @@ import { analyzeEquation } from '@/infra/math/equation/equation_analysis'
 import { equationSourceOf } from '@/infra/math/equation/equation_source'
 import { markPointsProblem } from '@/infra/math/points/points_marking'
 import { resolveViewport } from '@/infra/utils/graphics/viewport-utils'
+import { analyzeSystem } from '@/infra/math/system/system_analysis'
+import { systemSourcesOf } from '@/infra/math/system/system_source'
+import { SYSTEM_METHODS } from '@/infra/math/system/system_types'
 
 // ---------------------------------
 // Zod: Inline Rich Text (NO id)
@@ -439,11 +442,13 @@ export const QuestionEquationBlockSchema = z
     id: z.string().min(1),
     type: z.literal('question_equation'),
     prompt: InlineRichTextSchema,
-    mode: z.enum(['steps', 'dynamic']).optional(),
+    mode: z.enum(['steps', 'dynamic', 'system']).optional(),
     equation: EquationSidesSchema,
     steps: z.array(EquationStepSchema),
     source: z.string().trim().min(1).max(300).optional(),
     linear: LinearEquationSchema.optional(),
+    secondSource: z.string().trim().min(1).max(300).optional(),
+    systemMethod: z.enum(SYSTEM_METHODS).optional(),
     startLevel: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
     optionCount: z.union([z.literal(2), z.literal(3)]).optional(),
     autoLevel: z.boolean().optional(),
@@ -454,6 +459,18 @@ export const QuestionEquationBlockSchema = z
   })
   .strict()
   .superRefine((block, ctx) => {
+    if (block.mode === 'system') {
+      const sources = systemSourcesOf(block)
+      const analysis = sources ? analyzeSystem(sources, block.systemMethod ?? null) : null
+      if (!analysis?.ok) {
+        ctx.addIssue({
+          code: 'custom',
+          message: analysis ? analysis.error : 'Type both equations',
+          path: [sources || !block.source?.trim() ? 'source' : 'secondSource'],
+        })
+      }
+      return
+    }
     if (block.mode !== 'dynamic') {
       if (block.steps.length === 0) {
         ctx.addIssue({ code: 'custom', message: 'Add at least one step', path: ['steps'] })

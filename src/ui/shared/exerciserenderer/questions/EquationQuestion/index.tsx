@@ -9,6 +9,7 @@ import type { EquationStep, QuestionEquationBlock, RichTextBlock, UserAnswer } f
 import { RichTextRenderer } from '../../blocks/RichTextRenderer'
 import { EquationLine } from './EquationLine'
 import { DynamicEquationQuestion } from './DynamicEquationQuestion'
+import { SystemQuestion } from '../SystemQuestion'
 
 interface EquationQuestionProps {
   question: QuestionEquationBlock
@@ -23,7 +24,8 @@ interface EquationQuestionProps {
 /**
  * Solve an equation line by line. Each step offers operations applied to both
  * sides; only the step's correct option advances to its authored result.
- * Dynamic mode generates the options instead (see DynamicEquationQuestion).
+ * Dynamic mode generates the options instead (see DynamicEquationQuestion);
+ * system mode solves two equations in x and y (see SystemQuestion).
  */
 export function EquationQuestion({
   question,
@@ -65,6 +67,20 @@ export function EquationQuestion({
       <RichTextRenderer block={promptBlock} />
     </div>
   )
+
+  if (question.mode === 'system') {
+    return (
+      <SystemQuestion
+        question={question}
+        answer={answer}
+        onChange={onChange}
+        t={t}
+        prompt={promptNode}
+        level={independenceLevel}
+        onLevelChange={onIndependenceLevelChange}
+      />
+    )
+  }
 
   if (question.mode === 'dynamic') {
     return (

@@ -18,7 +18,7 @@
  *   - question_free_response     -> Hebrew label + prompt (no answer lines — per issue #1396)
  *   - question_table             -> Hebrew label + prompt + empty table grid
  *   - question_matching          -> Hebrew label + prompt + two columns of items
- *   - question_equation          -> Hebrew label + prompt + starting equation
+ *   - question_equation          -> Hebrew label + prompt + starting equation (a system: both)
  *   - question_algebra           -> Hebrew label + prompt + starting expression
  *   - question_proof             -> Hebrew label + prompt + given + claim/reason table
  *
@@ -44,6 +44,7 @@ import { algebraExpressionOf } from '@/infra/math/algebra/algebra_analysis'
 import { lineLatex } from '@/infra/math/algebra/algebra_print'
 import type { FillBlank } from '@/infra/math/blanks/blanks_match'
 import { blankMarkdown } from '@/infra/math/blanks/blanks_prompt'
+import { pairLatex, systemPairOf } from '@/infra/math/system/system_source'
 import { getMediaUrl } from '@/infra/utils/getMediaUrl'
 import { resolveViewport } from '@/infra/utils/graphics/viewport-utils'
 import { HEBREW_LETTERS } from '../constants'
@@ -495,11 +496,18 @@ function WorksheetFreeResponse({ block }: { block: QuestionFreeResponseBlock }) 
 
 function WorksheetEquation({ block }: { block: QuestionEquationBlock }) {
   const { left, right } = block.equation
+  // A system prints both equations under one brace.
+  const pair = block.mode === 'system' ? systemPairOf(block) : null
   return (
     <div className="flex flex-col gap-3">
       <PromptText prompt={block.prompt} />
       <LatexBlockRenderer
-        block={{ id: block.id, type: 'latex', latex: `${left} = ${right}`, renderMode: 'block' }}
+        block={{
+          id: block.id,
+          type: 'latex',
+          latex: pair ? pairLatex(pair, false) : `${left} = ${right}`,
+          renderMode: 'block',
+        }}
       />
     </div>
   )

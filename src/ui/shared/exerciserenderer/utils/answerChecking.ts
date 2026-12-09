@@ -26,6 +26,10 @@ import {
   markLabel,
   type PlanePoint,
 } from '@/infra/math/points/points_marking'
+import { replaySystem, startSystem, systemStage } from '@/infra/math/system/system_moves'
+import { readSavedMethod, readSavedMoves } from '@/infra/math/system/system_saved'
+import { systemPairOf } from '@/infra/math/system/system_source'
+import type { SystemMethod, SystemMove } from '@/infra/math/system/system_types'
 
 export interface AnswerErrorMessages {
   invalidAnswerType: string
@@ -108,6 +112,15 @@ export async function checkQuestionAnswer(
     }
 
     case 'question_equation': {
+      if (question.mode === 'system') {
+        if (answer.type !== 'system') {
+          return { isCorrect: false, message: messages.invalidAnswerType }
+        }
+        if (readSystemAnswer(answer).moves.length === 0) {
+          return { isCorrect: false, message: messages.selectAnAnswer }
+        }
+        return { isCorrect: isSystemSolved(question, answer) }
+      }
       if (answer.type !== 'equation') {
         return { isCorrect: false, message: messages.invalidAnswerType }
       }
@@ -146,6 +159,28 @@ function isEquationSolved(
   const start = dynamicEquationOf(question)
   const final = start && applyMoves(start, answer.operations ?? [])
   return !!final && stateSolutions(final) !== null
+}
+
+/**
+ * The method and moves of a system answer. Answers come back from browser
+ * storage unvalidated, so moves are kept only up to the first unreadable one.
+ */
+export function readSystemAnswer(answer: UserAnswer): {
+  method: SystemMethod | null
+  moves: SystemMove[]
+} {
+  if (answer.type !== 'system') return { method: null, moves: [] }
+  return { method: readSavedMethod(answer.method), moves: readSavedMoves(answer.moves) }
+}
+
+/** Every saved move replays and both x and y are found. */
+export function isSystemSolved(question: QuestionEquationBlock, answer: UserAnswer): boolean {
+  const pair = systemPairOf(question)
+  const { moves } = readSystemAnswer(answer)
+  if (!pair || !moves.length) return false
+  const states = replaySystem(startSystem(pair), moves)
+  const last = states.at(-1)
+  return states.length === moves.length && !!last && systemStage(last) === 'done'
 }
 
 /**
@@ -238,6 +273,7 @@ export function formatMarkedPoints(question: MarkPointsBlock, answer: UserAnswer
  */
 export function isAutoGradedAnswer(question: QuestionBlock, answer: UserAnswer): boolean {
   if (question.type === 'question_equation') {
+    if (question.mode === 'system') return isSystemSolved(question, answer)
     return answer.type === 'equation' && isEquationSolved(question, answer)
   }
   if (question.type === 'question_algebra') return isAlgebraSolved(question, answer)
@@ -370,7 +406,9 @@ export function getInitialAnswer(question: QuestionBlock): UserAnswer {
     case 'question_matching':
       return { type: 'matching', connections: [] }
     case 'question_equation':
-      return { type: 'equation', completedSteps: 0 }
+      return question.mode === 'system'
+        ? { type: 'system', method: null, moves: [] }
+        : { type: 'equation', completedSteps: 0 }
     case 'question_algebra':
       return { type: 'algebra', steps: [] }
     case 'question_axis':

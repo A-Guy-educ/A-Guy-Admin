@@ -1,23 +1,28 @@
 import React from 'react'
 import { cn } from '@/infra/utils/ui'
 import { MathMarkdown } from '@/ui/shared/primitives/MathMarkdown'
-import type { AlgebraOption } from '@/infra/math/algebra/algebra_options'
 import { HintLink } from '../shared/HintLink'
 
-interface AlgebraOptionListProps {
-  options: AlgebraOption[]
+/** What a button needs: a stable key and the math it shows. */
+interface ListedOption {
+  key: string
+  display: string
+}
+
+interface AlgebraOptionListProps<T extends ListedOption> {
+  options: T[]
   /** Keys already picked wrongly on this line; shown crossed out and disabled. */
   rejected: string[]
   /** Short faces (an operation like 4 × 2) sit side by side; whole lines get a row each. */
   compact: boolean
   prompt: string
-  onChoose: (option: AlgebraOption) => void
+  onChoose: (option: T) => void
   onHint: () => void
   t: (key: string) => string
 }
 
-/** The options for the next step: operations or whole next lines. */
-export function AlgebraOptionList(props: AlgebraOptionListProps) {
+/** The options for the next step: operations or whole next lines (algebra and systems). */
+export function AlgebraOptionList<T extends ListedOption>(props: AlgebraOptionListProps<T>) {
   const { options, rejected, compact, prompt, onChoose, onHint, t } = props
   return (
     <div className="flex flex-col gap-content-gap-xs">

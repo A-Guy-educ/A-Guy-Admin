@@ -12,6 +12,7 @@ import type { AlgebraTechnique } from '@/infra/math/algebra/algebra_types'
 import type { FillBlank } from '@/infra/math/blanks/blanks_match'
 import type { IndependenceLevel } from '@/infra/math/equation/equation_independence'
 import type { MarkPointsAnswer } from '@/infra/math/points/points_marking'
+import type { SystemMethod } from '@/infra/math/system/system_types'
 
 // ---------------------------------
 // Inline Rich Text (used inside question blocks - NO id)
@@ -261,8 +262,11 @@ export interface LinearEquation {
  * options are generated after every choice until x is isolated. `equation`
  * mirrors `source` and `steps` is unused. Older dynamic blocks have `linear`
  * instead of `source`.
+ * `system`: two linear equations in x and y (`source` and `secondSource`),
+ * solved by substitution or elimination, then one unknown at a time as in
+ * dynamic mode. `equation` mirrors the first equation.
  */
-export type EquationMode = 'steps' | 'dynamic'
+export type EquationMode = 'steps' | 'dynamic' | 'system'
 
 export interface QuestionEquationBlock {
   id: string
@@ -273,11 +277,15 @@ export interface QuestionEquationBlock {
   steps: EquationStep[]
   source?: string
   linear?: LinearEquation
-  /** Dynamic mode: the level a student with no saved level starts at (1–4, default 1). */
+  /** System mode: the second equation. */
+  secondSource?: string
+  /** System mode: the method to use; without one the student picks. */
+  systemMethod?: SystemMethod
+  /** Dynamic and system modes: the level a student with no saved level starts at (1–4, default 1). */
   startLevel?: IndependenceLevel
-  /** Dynamic mode: options offered per step at levels 1–3 (default 3). */
+  /** Dynamic and system modes: options offered per step at levels 1–3 (default 3). */
   optionCount?: 2 | 3
-  /** Dynamic mode: move the student up or down a level automatically (default on). */
+  /** Dynamic and system modes: move the student up or down a level automatically (default on). */
   autoLevel?: boolean
   hint?: InlineRichText
   solution?: InlineRichText

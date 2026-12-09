@@ -21,6 +21,7 @@ import type {
 } from '@/server/payload/collections/Exercises/types'
 import type { EquationOperation } from '@/infra/math/equation/equation_types'
 import type { MarkPointsAnswer, PlanePoint } from '@/infra/math/points/points_marking'
+import type { SystemMethod, SystemMove } from '@/infra/math/system/system_types'
 
 export type {
   EquationStep,
@@ -54,6 +55,8 @@ export type UserAnswer =
   | { type: 'algebra'; steps: string[] }
   // Marked points, one slot per target point; null where nothing is marked yet.
   | { type: 'points'; points: Array<PlanePoint | null> }
+  // Systems of equations record the method (when the student picks it) and every move.
+  | { type: 'system'; method: SystemMethod | null; moves: SystemMove[] }
   | { type: 'svg'; selectedHotspotIds: string[] }
 
 export interface TableCellResult {
