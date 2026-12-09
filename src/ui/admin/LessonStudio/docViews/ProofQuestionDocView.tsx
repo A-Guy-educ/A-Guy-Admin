@@ -1,5 +1,9 @@
+'use client'
+
 import React from 'react'
 import type { QuestionProofBlock } from '@/server/payload/collections/Exercises/types'
+import { geometryLinkTint } from '@/ui/shared/exerciserenderer/graphics/geometryHighlights'
+import { useProofLinks } from '@/ui/shared/exerciserenderer/questions/ProofQuestion/useProofLinks'
 import { AttachmentDocView } from './AttachmentDocView'
 import { AttachmentLayout } from './AttachmentLayout'
 import { RichTextDocView } from './RichTextDocView'
@@ -11,10 +15,18 @@ interface ProofQuestionDocViewProps {
 /**
  * Read-only preview of a question_proof: prompt, given, then the claim/reason
  * table. Blank cells list their options with the correct one in bold. Renders
- * the optional `attachment` diagram alongside per `attachment.layout`.
+ * the optional `attachment` diagram alongside per `attachment.layout`. A
+ * geometry diagram is linked as students get it: pointing at a row (with its
+ * correct answers) or an option lights up what it names, and a tap on the
+ * diagram tints the rows naming that part.
  */
 export const ProofQuestionDocView: React.FC<ProofQuestionDocViewProps> = ({ block }) => {
-  const { table } = block
+  const { table, attachment } = block
+  const links = useProofLinks(
+    table,
+    table.answers,
+    attachment?.kind === 'geometry' ? attachment.geometry : undefined,
+  )
   const questionNode = (
     <>
       <div className="studio-doc-question-prompt">
@@ -26,7 +38,7 @@ export const ProofQuestionDocView: React.FC<ProofQuestionDocViewProps> = ({ bloc
         </div>
       )}
       <div className="studio-doc-table-wrap">
-        <table className="studio-doc-table studio-doc-table--bordered">
+        <table className="studio-doc-table studio-doc-table--bordered" {...links?.tableProps}>
           <thead>
             <tr>
               {table.headers.map((h, i) => (
@@ -38,7 +50,11 @@ export const ProofQuestionDocView: React.FC<ProofQuestionDocViewProps> = ({ bloc
           </thead>
           <tbody>
             {table.rowsData.map((row, rowIdx) => (
-              <tr key={rowIdx}>
+              <tr
+                key={rowIdx}
+                {...links?.rowProps(rowIdx)}
+                style={links?.isLinked(rowIdx) ? { background: geometryLinkTint(0.15) } : undefined}
+              >
                 {row.map((cell, colIdx) => {
                   const key = `${rowIdx}-${colIdx}`
                   const options = table.options[key]
@@ -48,7 +64,12 @@ export const ProofQuestionDocView: React.FC<ProofQuestionDocViewProps> = ({ bloc
                         ? options.map((option, i) => (
                             <React.Fragment key={i}>
                               {i > 0 && ' / '}
-                              {option === table.answers[key] ? <strong>{option}</strong> : option}
+                              <span
+                                onPointerEnter={() => links?.previewOption(option)}
+                                onPointerLeave={() => links?.previewOption(null)}
+                              >
+                                {option === table.answers[key] ? <strong>{option}</strong> : option}
+                              </span>
                             </React.Fragment>
                           ))
                         : cell}
@@ -63,13 +84,19 @@ export const ProofQuestionDocView: React.FC<ProofQuestionDocViewProps> = ({ bloc
     </>
   )
 
-  if (block.attachment) {
+  if (attachment) {
     return (
       <div className="studio-doc-question">
         <AttachmentLayout
-          layout={block.attachment.layout}
+          layout={attachment.layout}
           question={questionNode}
-          attachment={<AttachmentDocView hostBlockId={block.id} attachment={block.attachment} />}
+          attachment={
+            <AttachmentDocView
+              hostBlockId={block.id}
+              attachment={attachment}
+              links={links ? { highlight: links.highlight, onPick: links.pick } : undefined}
+            />
+          }
         />
       </div>
     )

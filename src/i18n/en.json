@@ -307,6 +307,7 @@
     "proofGiven": "Given",
     "proofChooseClaim": "Choose a claim",
     "proofChooseReason": "Choose a reason",
+    "proofLinkHint": "Tap a row to see it in the drawing, or tap a segment or angle to find it in the proof.",
     "equationNoteVariable": "The equation is still balanced, but now there are more x terms. Try an operation that leaves x on one side only.",
     "equationNoteNumber": "The equation is still balanced, but no term was cancelled. Try an operation that cancels a number or an x term on one side.",
     "equationNoteDivide": "Only a coefficient times x is left. Which operation leaves a single x?",

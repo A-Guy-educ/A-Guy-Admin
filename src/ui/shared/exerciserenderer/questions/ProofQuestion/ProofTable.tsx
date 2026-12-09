@@ -17,6 +17,8 @@ import {
 } from '@/ui/shared/components/select'
 import type { ProofTable as ProofTableData } from '@/server/payload/collections/Exercises/types'
 import type { TableCellResult } from '../../types'
+import { geometryLinkTint } from '../../graphics/geometryHighlights'
+import type { ProofLinks } from './useProofLinks'
 
 interface ProofTableProps {
   table: ProofTableData
@@ -25,6 +27,8 @@ interface ProofTableProps {
   cellResults: TableCellResult[]
   disabled: boolean
   placeholders: [string, string] // [claim column, reason column]
+  /** Links rows to the geometry drawing, when there is one. */
+  links?: ProofLinks | null
 }
 
 export function ProofTable({
@@ -34,12 +38,13 @@ export function ProofTable({
   cellResults,
   disabled,
   placeholders,
+  links,
 }: ProofTableProps) {
   const resultMap = new Map(cellResults.map((r) => [r.key, r.isCorrect]))
 
   return (
     <div className="w-full overflow-x-auto rounded-xl border border-border/40 bg-background/60 dark:bg-card dark:shadow-card">
-      <table className="w-full border-collapse table-fixed">
+      <table className="w-full border-collapse table-fixed" {...links?.tableProps}>
         <thead>
           <tr>
             {table.headers.map((header, ci) => (
@@ -58,7 +63,12 @@ export function ProofTable({
         </thead>
         <tbody>
           {table.rowsData.map((row, ri) => (
-            <tr key={ri}>
+            <tr
+              key={ri}
+              {...links?.rowProps(ri)}
+              data-linked={links?.isLinked(ri) || undefined}
+              style={links?.isLinked(ri) ? { background: geometryLinkTint(0.12) } : undefined}
+            >
               {row.map((cell, ci) => {
                 const key = `${ri}-${ci}`
                 const options = table.options[key]
@@ -73,6 +83,7 @@ export function ProofTable({
                         result={resultMap.get(key)}
                         disabled={disabled || resultMap.get(key) === true}
                         placeholder={placeholders[ci] ?? placeholders[1]}
+                        onPreview={links?.previewOption}
                       />
                     ) : (
                       <MathMarkdown content={cell} />
@@ -96,6 +107,8 @@ interface ProofSelectProps {
   result: boolean | undefined
   disabled: boolean
   placeholder: string
+  /** The option the student is on while the list is open; null once it closes. */
+  onPreview?: (text: string | null) => void
 }
 
 function ProofSelect({
@@ -106,12 +119,14 @@ function ProofSelect({
   result,
   disabled,
   placeholder,
+  onPreview,
 }: ProofSelectProps) {
   return (
     <div className="flex items-center gap-content-gap-xs">
       <Select
         value={value || undefined}
         onValueChange={(next) => onChange(cellKey, next)}
+        onOpenChange={(open) => !open && onPreview?.(null)}
         disabled={disabled}
       >
         <SelectTrigger
@@ -127,7 +142,7 @@ function ProofSelect({
         </SelectTrigger>
         <SelectContent>
           {options.map((option) => (
-            <SelectItem key={option} value={option}>
+            <SelectItem key={option} value={option} onFocus={() => onPreview?.(option)}>
               <MathMarkdown content={option} />
             </SelectItem>
           ))}
