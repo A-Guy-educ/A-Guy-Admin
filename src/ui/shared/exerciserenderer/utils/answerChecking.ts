@@ -5,7 +5,9 @@
 
 import {
   isMarkPointsBlock,
+  isNumberLineBlock,
   type MarkPointsBlock,
+  type NumberLineBlock,
   type QuestionAlgebraBlock,
   type QuestionBlock,
   type QuestionFreeResponseBlock,
@@ -20,6 +22,13 @@ import { dynamicEquationOf } from '@/infra/math/equation/equation_source'
 import { algebraExpressionOf } from '@/infra/math/algebra/algebra_analysis'
 import { isAlgebraDone, replayAlgebra } from '@/infra/math/algebra/algebra_solver'
 import { checkBlanks, type FillBlank } from '@/infra/math/blanks/blanks_match'
+import {
+  blankTicks,
+  checkBox,
+  checkMark,
+  lineTicks,
+  markTargets,
+} from '@/infra/math/numberline/numberline'
 import {
   checkMarks,
   formatPoint,
@@ -141,6 +150,7 @@ export async function checkQuestionAnswer(
     }
 
     case 'question_axis':
+      if (isNumberLineBlock(question)) return checkNumberLineAnswer(question, answer, messages)
       if (!isMarkPointsBlock(question))
         return { isCorrect: false, message: messages.invalidAnswerType }
       return checkMarkedPoints(question, answer, messages)
@@ -258,6 +268,84 @@ function checkMarkedPoints(
   return right === targets.length
     ? { isCorrect: true }
     : { isCorrect: false, message: `${right}/${targets.length}` }
+}
+
+/**
+ * What is in each box and where each number was placed. Answers come back
+ * from browser storage unvalidated, so anything unreadable is left empty.
+ */
+export function readNumberLineAnswer(
+  answer: UserAnswer,
+  boxes: number,
+  marks: number,
+): { values: string[]; marks: Array<number | null> } {
+  const saved = answer.type === 'numberLine' ? answer : null
+  const values = Array.isArray(saved?.values) ? saved.values : []
+  const placed = Array.isArray(saved?.marks) ? saved.marks : []
+  return {
+    values: Array.from({ length: boxes }, (_, i) =>
+      typeof values[i] === 'string' ? values[i] : '',
+    ),
+    marks: Array.from({ length: marks }, (_, i) => {
+      const value = placed[i]
+      return typeof value === 'number' && Number.isFinite(value) ? value : null
+    }),
+  }
+}
+
+/** Right or wrong per box and per number placed (null while not placed). */
+export function numberLineResults(question: NumberLineBlock, answer: UserAnswer) {
+  const line = lineTicks(question.axis)
+  const boxes = blankTicks(question.answer)
+  const targets = markTargets(question.answer)
+  const saved = readNumberLineAnswer(answer, boxes.length, targets.length)
+  const ticks = line.ok ? line.ticks : []
+  return {
+    boxes: boxes.map((tick, i) => checkBox(saved.values[i], tick)),
+    marks: targets.map((target, i) => {
+      const placed = saved.marks[i]
+      if (placed === null) return null
+      return !!target && checkMark(placed, target, ticks)
+    }),
+  }
+}
+
+/** Right when every box and every number is; otherwise how many are, like matching. */
+function checkNumberLineAnswer(
+  question: NumberLineBlock,
+  answer: UserAnswer,
+  messages: AnswerErrorMessages,
+): CheckResult {
+  const saved = readNumberLineAnswer(
+    answer,
+    question.answer.blanks.length,
+    question.answer.marks.length,
+  )
+  if (!saved.values.some((value) => value.trim()) && saved.marks.every((mark) => mark === null)) {
+    return { isCorrect: false, message: messages.enterAnAnswer }
+  }
+  const results = numberLineResults(question, answer)
+  const all = [...results.boxes, ...results.marks]
+  const right = all.filter((result) => result === true).length
+  return right === all.length
+    ? { isCorrect: true }
+    : { isCorrect: false, message: `${right}/${all.length}` }
+}
+
+/** `boxes: (1) 1/4, (2) ?; placed: 1/3 at 0.31`: the student's line for the tutor. */
+export function formatNumberLineAnswer(question: NumberLineBlock, answer: UserAnswer): string {
+  const { blanks, marks } = question.answer
+  const saved = readNumberLineAnswer(answer, blanks.length, marks.length)
+  const parts = []
+  if (blanks.length) {
+    const typed = saved.values.map((value, i) => `(${i + 1}) ${value.trim() || '?'}`)
+    parts.push(`boxes: ${typed.join(', ')}`)
+  }
+  if (marks.length) {
+    const placed = marks.map((mark, i) => `${mark} at ${saved.marks[i] ?? '?'}`)
+    parts.push(`placed: ${placed.join(', ')}`)
+  }
+  return parts.join('; ')
 }
 
 /** `A(2, 3), B(?)`: the student's points for the tutor. */
@@ -412,6 +500,13 @@ export function getInitialAnswer(question: QuestionBlock): UserAnswer {
     case 'question_algebra':
       return { type: 'algebra', steps: [] }
     case 'question_axis':
+      if (isNumberLineBlock(question)) {
+        return {
+          type: 'numberLine',
+          values: question.answer.blanks.map(() => ''),
+          marks: question.answer.marks.map(() => null),
+        }
+      }
       return { type: 'points', points: question.answer.points.map(() => null) }
   }
 }

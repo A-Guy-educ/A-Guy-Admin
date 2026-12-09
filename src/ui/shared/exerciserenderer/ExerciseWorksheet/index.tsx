@@ -36,7 +36,9 @@ import { RichTextRenderer } from '../blocks/RichTextRenderer'
 import { HtmlBlockRenderer } from '../blocks/HtmlBlockRenderer'
 import { SvgRenderer } from '../blocks/SvgRenderer'
 import { GeometryRenderer } from '../blocks/GeometryRenderer'
+import type { NumberLineSpecV1 } from '@/infra/contracts/graphics/numberLine.v1'
 import { AxisRenderer } from '../blocks/AxisRenderer'
+import { NumberLineView } from '../blocks/NumberLineRenderer'
 import { GraphWithPrompt } from '../blocks/GraphWithPrompt'
 import { MultiAxisRenderer } from '../blocks/MultiAxisRenderer'
 import { LatexBlockRenderer } from '../blocks/LatexBlockRenderer'
@@ -54,6 +56,7 @@ import type {
   GraphLayout,
   InlineRichText,
   MediaBlock,
+  PlaneAxisBlock,
   QuestionAxisBlock,
   QuestionGeometryBlock,
   QuestionFreeResponseBlock,
@@ -253,8 +256,23 @@ function renderBlockContent({
     )
   }
 
+  if (block.type === 'question_axis' && (block as QuestionAxisBlock).axis.kind === 'numberLine') {
+    const b = block as QuestionAxisBlock & { axis: NumberLineSpecV1 }
+    // Empty boxes under the ticks to fill in; the numbers to place are in the prompt.
+    const boxes = b.answer?.kind === 'numberLine' ? b.answer.blanks : undefined
+    return (
+      <GraphWithPrompt
+        blockId={b.id}
+        layout={b.layout === 'textBelow' ? 'textBelow' : 'textAbove'}
+        prompt={b.prompt}
+      >
+        <NumberLineView spec={b.axis} boxes={boxes} />
+      </GraphWithPrompt>
+    )
+  }
+
   if (block.type === 'question_axis') {
-    const b = block as QuestionAxisBlock
+    const b = block as PlaneAxisBlock
     // Derive the axis aspect from the same inputs AxisRenderer uses to size
     // its board — viewport + proportion — so the worksheet slot matches the
     // rendered board width/height instead of leaving whitespace beside it.

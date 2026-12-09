@@ -393,13 +393,13 @@ function sanitizeAiBlocks(blocks: unknown[]): unknown[] {
   //
   // Targeted strip: question_geometry / question_axis carry a discriminated
   // union answer keyed on `kind` (one of: numeric, mcq, free_response, point,
-  // function; an axis question may also have points to mark). Gemini sometimes emits a different value (e.g. "freeResponse"
+  // function; an axis question may also have points to mark or a number line). Gemini sometimes emits a different value (e.g. "freeResponse"
   // camelCase, or a typo) which fails the strict discriminator with
   // "Invalid input" at `answer.kind`. The whole answer is optional on these
   // blocks, so dropping it lets the exercise save (admin reviews the missing
   // answer rather than losing the whole block).
   const ALLOWED_KINDS = new Set(['numeric', 'mcq', 'free_response', 'point', 'function'])
-  const AXIS_KINDS = new Set([...ALLOWED_KINDS, 'points'])
+  const AXIS_KINDS = new Set([...ALLOWED_KINDS, 'points', 'numberLine'])
   for (const block of envelope.blocks as Array<Record<string, unknown>>) {
     if (!block || typeof block !== 'object') continue
     if (block.type === 'question_free_response') {
