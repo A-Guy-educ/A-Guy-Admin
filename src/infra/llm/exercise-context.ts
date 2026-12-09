@@ -244,6 +244,14 @@ function formatGeometryBlock(block: QuestionGeometryBlock, index: number): strin
 function formatAxisBlock(block: QuestionAxisBlock, index: number): string {
   const prompt = truncateText(block.prompt.value, 100)
   const hint = block.hint ? ` | Hint: ${truncateText(block.hint.value, 50)}` : ''
+  if (block.axis.kind === 'numberLine') {
+    // The line's ends and the task, without the step: that would give the boxes away.
+    const answer = block.answer?.kind === 'numberLine' ? block.answer : null
+    const task = answer
+      ? ` | Boxes to fill: ${answer.blanks.length} | Numbers to place: ${answer.marks.join(', ') || 'none'}`
+      : ''
+    return `${index}. [Question: Number line] ${prompt} | From ${block.axis.min} to ${block.axis.max}${task}${hint}`
+  }
   if (block.answer?.kind === 'points') {
     // The names only: the coordinates are the answer.
     const names = block.answer.points.map((point, i) => markLabel(point, i)).join(', ')

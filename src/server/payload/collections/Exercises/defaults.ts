@@ -26,6 +26,8 @@ import type {
   SvgBlock,
   TrueFalseAnswer,
 } from './types'
+import type { AxisSpecV1 } from '@/infra/contracts/graphics/axis.v1'
+import type { NumberLineSpecV1 } from '@/infra/contracts/graphics/numberLine.v1'
 import { generateId } from './types'
 
 export { generateId }
@@ -33,6 +35,31 @@ export { generateId }
 // ---------------------------------
 // Default Content Container
 // ---------------------------------
+/** A coordinate plane from -10 to 10, drawn as a static picture. */
+export const DEFAULT_PLANE = (): AxisSpecV1 => ({
+  kind: 'cartesian',
+  units: 1,
+  grid: { enabled: true, color: '#e0e0e0' },
+  axes: {
+    showNumbers: true,
+    showLabels: true,
+    ticks: 1,
+    labels: { x: 'x', y: 'y' },
+    origin: { x: 0, y: 0 },
+  },
+  viewport: { xMin: -10, xMax: 10, yMin: -10, yMax: 10 },
+  elements: { points: [], graphs: [] },
+  interactive: false,
+})
+
+/** A number line from 0 to 1 in quarters. */
+export const DEFAULT_NUMBER_LINE = (): NumberLineSpecV1 => ({
+  kind: 'numberLine',
+  min: '0',
+  max: '1',
+  step: '1/4',
+})
+
 export const DEFAULT_CONTENT: () => { blocks: RichTextBlock[] } = () => ({
   blocks: [
     {
@@ -452,21 +479,7 @@ export const ExerciseBlockDefaults = {
     type: 'question_axis',
     prompt: DEFAULT_HINT_SOLUTION(),
     layout: 'textRight' as const,
-    axis: {
-      kind: 'cartesian',
-      units: 1,
-      grid: { enabled: true, color: '#e0e0e0' },
-      axes: {
-        showNumbers: true,
-        showLabels: true,
-        ticks: 1,
-        labels: { x: 'x', y: 'y' },
-        origin: { x: 0, y: 0 },
-      },
-      viewport: { xMin: -10, xMax: 10, yMin: -10, yMax: 10 },
-      elements: { points: [], graphs: [] },
-      interactive: false,
-    },
+    axis: DEFAULT_PLANE(),
     displaySize: 'full',
     hint: DEFAULT_HINT_SOLUTION(),
     solution: DEFAULT_HINT_SOLUTION(),
@@ -483,7 +496,7 @@ export const ExerciseBlockDefaults = {
       mediaIds: [],
     },
     axis: {
-      ...ExerciseBlockDefaults.question_axis().axis,
+      ...DEFAULT_PLANE(),
       viewportMode: 'manual',
       viewport: { xMin: -6, xMax: 6, yMin: -6, yMax: 6 },
     },
@@ -495,6 +508,20 @@ export const ExerciseBlockDefaults = {
       ],
       snap: 1,
     },
+  }),
+
+  // A number line with two boxes to fill in and a number to place between ticks.
+  question_number_line: (): QuestionAxisBlock => ({
+    ...ExerciseBlockDefaults.question_axis(),
+    prompt: {
+      type: 'rich_text',
+      format: 'md-math-v1',
+      value: String.raw`Fill in the missing numbers and place $\frac{1}{3}$ on the line.`,
+      mediaIds: [],
+    },
+    layout: 'textAbove',
+    axis: DEFAULT_NUMBER_LINE(),
+    answer: { kind: 'numberLine', blanks: ['1/4', '3/4'], marks: ['1/3'] },
   }),
 
   question_multi_axis: (): QuestionMultiAxisBlock => ({

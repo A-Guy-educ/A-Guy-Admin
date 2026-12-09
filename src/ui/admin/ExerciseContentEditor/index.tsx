@@ -624,6 +624,7 @@ function getBlockTypeLabel(block: ContentBlock): string {
   if (block.type === 'latex') return 'LaTeX'
   if (block.type === 'question_geometry') return 'Geometry'
   if (block.type === 'question_axis') {
+    if (block.axis.kind === 'numberLine') return 'Number line'
     return block.answer?.kind === 'points' ? 'Mark points' : 'Axis Graph'
   }
   if (block.type === 'question_multi_axis') return 'Multi Axis Graph'

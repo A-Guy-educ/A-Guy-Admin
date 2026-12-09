@@ -14,6 +14,7 @@ import {
   Image as ImageIcon,
   LayoutGrid,
   LineChart,
+  MoveHorizontal,
   List,
   Sigma,
   Table as TableIcon,
@@ -150,6 +151,12 @@ export const BlockTypeSelector: React.FC<BlockTypeSelectorProps> = ({
       label: 'Mark points',
       description: 'The student marks points on a coordinate plane',
       icon: <Crosshair size={20} />,
+    },
+    {
+      type: 'question_number_line',
+      label: 'Number line',
+      description: 'Fill in the missing numbers and place numbers on a line',
+      icon: <MoveHorizontal size={20} />,
     },
     {
       type: 'question_multi_axis',

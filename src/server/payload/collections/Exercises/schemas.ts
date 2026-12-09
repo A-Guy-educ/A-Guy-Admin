@@ -7,6 +7,7 @@ export type ContentData = import('./types').ContentData
 
 // Import graphics contracts for Geometry and Axis schemas
 import { AxisSpecV1Schema } from '@/infra/contracts/graphics/axis.v1'
+import { AxisBlockSpecSchema } from '@/infra/contracts/graphics/numberLine.v1'
 import { GeometrySpecV1Schema } from '@/infra/contracts/graphics/geometry.v1'
 import { GuidedExplanationV1Schema } from '@/infra/contracts/guided-explanation/v1'
 import { analyzeAlgebra } from '@/infra/math/algebra/algebra_analysis'
@@ -14,6 +15,7 @@ import { ALGEBRA_TECHNIQUES } from '@/infra/math/algebra/algebra_types'
 import { parseBlankPrompt } from '@/infra/math/blanks/blanks_prompt'
 import { analyzeEquation } from '@/infra/math/equation/equation_analysis'
 import { equationSourceOf } from '@/infra/math/equation/equation_source'
+import { numberLineProblem } from '@/infra/math/numberline/numberline'
 import { markPointsProblem } from '@/infra/math/points/points_marking'
 import { resolveViewport } from '@/infra/utils/graphics/viewport-utils'
 import { analyzeSystem } from '@/infra/math/system/system_analysis'
@@ -712,6 +714,13 @@ const AxisAnswerSchema = z.discriminatedUnion('kind', [
       snap: z.number().positive().optional(),
     })
     .strict(),
+  z
+    .object({
+      kind: z.literal('numberLine'),
+      blanks: z.array(z.string().max(20)),
+      marks: z.array(z.string().max(20)),
+    })
+    .strict(),
 ])
 
 // ---------------------------------
@@ -758,7 +767,7 @@ export const QuestionAxisBlockSchema = z
     type: z.literal('question_axis'),
     prompt: InlineRichTextSchema,
     layout: GraphLayoutSchema,
-    axis: AxisSpecV1Schema,
+    axis: AxisBlockSpecSchema,
     displaySize: DisplaySizeSchema,
     answer: AxisAnswerSchema.optional(),
     hint: InlineRichTextSchema.optional(),
@@ -767,8 +776,22 @@ export const QuestionAxisBlockSchema = z
   })
   .strict()
   .superRefine((block, ctx) => {
-    if (block.answer?.kind !== 'points') return
-    const problem = markPointsProblem(block.answer, resolveViewport(block.axis))
+    const { axis, answer } = block
+    if (axis.kind === 'numberLine') {
+      if (answer?.kind === 'points') {
+        ctx.addIssue({ code: 'custom', message: 'Points are marked on a plane', path: ['answer'] })
+        return
+      }
+      const problem = numberLineProblem(axis, answer?.kind === 'numberLine' ? answer : undefined)
+      if (problem) ctx.addIssue({ code: 'custom', message: problem, path: ['axis'] })
+      return
+    }
+    if (answer?.kind === 'numberLine') {
+      ctx.addIssue({ code: 'custom', message: 'This answer needs a number line', path: ['answer'] })
+      return
+    }
+    if (answer?.kind !== 'points') return
+    const problem = markPointsProblem(answer, resolveViewport(axis))
     if (problem) ctx.addIssue({ code: 'custom', message: problem, path: ['answer'] })
   })
 

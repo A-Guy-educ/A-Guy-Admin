@@ -27,6 +27,7 @@ const STUDIO_BLOCK_MENU: ReadonlyArray<{ key: keyof typeof ExerciseBlockDefaults
     { key: 'question_proof', label: 'Proof' },
     { key: 'question_axis', label: 'Axis graph' },
     { key: 'question_axis_points', label: 'Mark points' },
+    { key: 'question_number_line', label: 'Number line' },
     { key: 'question_multi_axis', label: 'Multi-axis graph' },
     { key: 'question_geometry', label: 'Geometry' },
     { key: 'svg', label: 'SVG' },

@@ -12,7 +12,7 @@
  */
 
 import type { AxisSpecV1 } from '@/infra/contracts/graphics/axis.v1'
-import type { QuestionAxisBlock } from '@/server/payload/collections/Exercises/types'
+import type { PlaneAxisBlock } from '@/server/payload/collections/Exercises/types'
 import { makeAxisBlock } from '@/lib/latex-parser/block-generators'
 import { generateId } from '@/server/payload/collections/Exercises/types'
 
@@ -505,7 +505,7 @@ function attachFillAreas(
  * Attempts to parse a tikzpicture containing an axis environment
  * into a QuestionAxisBlock. Returns null if no axis found.
  */
-export function parseTikzAxis(tikzContent: string): QuestionAxisBlock | null {
+export function parseTikzAxis(tikzContent: string): PlaneAxisBlock | null {
   if (!tikzContent.includes('\\begin{axis}')) return null
 
   const {
@@ -577,7 +577,7 @@ export function parseTikzAxis(tikzContent: string): QuestionAxisBlock | null {
  * (without \begin{axis}) into a QuestionAxisBlock.
  * Returns null if no plot commands found.
  */
-export function parseTikzDrawPlot(tikzContent: string): QuestionAxisBlock | null {
+export function parseTikzDrawPlot(tikzContent: string): PlaneAxisBlock | null {
   // Only handle content without \begin{axis} (that's handled by parseTikzAxis)
   if (tikzContent.includes('\\begin{axis}')) return null
 
@@ -702,7 +702,7 @@ export function hasTikzAxisGeometry(content: string): boolean {
  * line segments between coordinate pairs (numeric or named via `\coordinate`),
  * and circles from `\draw (Name) circle (R)`.
  */
-export function parseTikzAxisGeometry(content: string): QuestionAxisBlock | null {
+export function parseTikzAxisGeometry(content: string): PlaneAxisBlock | null {
   const xAxis = X_AXIS_ARROW_RE.exec(content)
   const yAxis = Y_AXIS_ARROW_RE.exec(content)
   if (!xAxis || !yAxis) return null

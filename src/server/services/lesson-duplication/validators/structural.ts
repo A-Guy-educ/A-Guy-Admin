@@ -16,6 +16,7 @@
 import type { ContentBlock } from '@/server/payload/collections/Exercises/schemas'
 import { GeometrySpecV1Schema } from '@/infra/contracts/graphics/geometry.v1'
 import { AxisSpecV1Schema } from '@/infra/contracts/graphics/axis.v1'
+import { AxisBlockSpecSchema } from '@/infra/contracts/graphics/numberLine.v1'
 import { GuidedExplanationV1Schema } from '@/infra/contracts/guided-explanation/v1'
 
 export const FAILURE_CODES = {
@@ -328,11 +329,11 @@ function validateBlock(
     }
   }
 
-  // question_axis: validate axis field against AxisSpecV1Schema
+  // question_axis: validate axis field as a plane or a number line
   if (block.type === 'question_axis') {
     const axis = (block as { axis?: unknown }).axis
     if (axis !== undefined) {
-      const result = AxisSpecV1Schema.safeParse(axis)
+      const result = AxisBlockSpecSchema.safeParse(axis)
       if (!result.success) {
         failures.push({
           code: FAILURE_CODES.INVALID_AXIS_SPEC,
