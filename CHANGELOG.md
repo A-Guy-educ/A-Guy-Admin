@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- feat(proof): Link proof rows to the geometry sketch ([#844](https://github.com/A-Guy-educ/A-Guy-Admin/pull/844)) — @aguyshayb
 - feat(exercises): Add a number line to the axis block ([#842](https://github.com/A-Guy-educ/A-Guy-Admin/pull/842)) — @aguyshayb
 - feat(exercises): Let students mark points on an axis question ([#841](https://github.com/A-Guy-educ/A-Guy-Admin/pull/841)) — @aguyshayb
 - feat(exercises): Add a system mode to the equation block ([#840](https://github.com/A-Guy-educ/A-Guy-Admin/pull/840)) — @aguyshayb
