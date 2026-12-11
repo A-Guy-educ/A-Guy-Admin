@@ -119,6 +119,14 @@ export const ProofEditor: React.FC<ProofEditorProps> = ({ block, onChange }) => 
             }
           }}
         />
+        {block.attachment?.kind === 'geometry' && (
+          <p className="editor-description">
+            The sketch is linked to the table: segments, angles and triangles a row names ($AB$,
+            $\angle ABC$, $\triangle ABC$, using the sketch&apos;s point names) light up while the
+            student is on the row, and tapping the sketch shows the rows that name what was tapped.
+            Try it in Studio.
+          </p>
+        )}
       </div>
 
       <div className="question-editor-section">
