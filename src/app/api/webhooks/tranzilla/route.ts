@@ -122,6 +122,27 @@ export async function POST(request: NextRequest) {
   const hasHash = typeof body.response_hash === 'string' && body.response_hash.length > 0
   let authMethod: 'response_hash' | 'unsigned' = 'unsigned'
 
+  // Hardening (#845): when TRANZILLA_REQUIRE_SIGNATURE=true (set it in prod
+  // once response_hash signing is enabled on the fxpaguy terminal), an
+  // unsigned body is REJECTED instead of accepted. Until then unsigned
+  // deliveries keep flowing (current terminal can't sign), but are logged
+  // at error level so ops can see exactly how much traffic is unsigned.
+  if (!hasHash && getPaymentEnv().tranzillaRequireSignature) {
+    const sourceIp =
+      request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'unknown'
+    payload.logger.error(
+      { sourceIp, index: body.index, responseCode: body.Response ?? body.response },
+      '[tranzilla-webhook] unsigned body rejected (TRANZILLA_REQUIRE_SIGNATURE=true) — enable response_hash signing on the terminal',
+    )
+    return NextResponse.json({ error: 'Missing response_hash' }, { status: 401 })
+  }
+  if (!hasHash) {
+    payload.logger.error(
+      { index: body.index },
+      '[tranzilla-webhook] UNSIGNED body accepted (TRANZILLA_REQUIRE_SIGNATURE is off) — set TRANZILLA_REQUIRE_SIGNATURE=true once terminal signing is enabled',
+    )
+  }
+
   if (hasHash) {
     const ok = verifyTranzillaWebhook(body)
     if (!ok) {
