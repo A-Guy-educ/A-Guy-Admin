@@ -3,7 +3,10 @@ import React, { useState } from 'react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { GeometrySpecV1 } from '@/infra/contracts/graphics/geometry.v1'
-import type { GeometryProofV1 } from '@/infra/contracts/graphics/geometry-proof.v1'
+import type {
+  GeometryProofFact,
+  GeometryProofV1,
+} from '@/infra/contracts/graphics/geometry-proof.v1'
 import { GeometryProofSection } from '@/ui/admin/ExerciseContentEditor/components/geometry/proof/GeometryProofSection'
 
 afterEach(cleanup)
@@ -66,7 +69,7 @@ describe('GeometryProofSection', () => {
   })
 
   it('drops the givens key with the last given, keeping the goals', () => {
-    const goal = { kind: 'segment_eq', a: ['A', 'B'], b: ['C', 'D'] } as const
+    const goal: GeometryProofFact = { kind: 'segment_eq', a: ['A', 'B'], b: ['C', 'D'] }
     const { latest } = setup(drawing({ goals: [goal] }))
     fireEvent.click(screen.getByRole('button', { name: 'Add given' }))
     expect(latest().proof?.givens).toHaveLength(1)
