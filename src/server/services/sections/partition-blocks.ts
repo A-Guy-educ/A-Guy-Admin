@@ -13,7 +13,7 @@
  * data, no Payload instance, no DB calls. The caller is responsible for
  * persisting sections and the sectionRef playlist.
  */
-import { generateId } from '@/server/payload/collections/Exercises/types'
+import { generateId, isGeometryProof } from '@/server/payload/collections/Exercises/types'
 import type { ContentBlock, RichTextBlock } from '@/server/payload/collections/Exercises/types'
 
 /**
@@ -21,7 +21,8 @@ import type { ContentBlock, RichTextBlock } from '@/server/payload/collections/E
  * `question_axis`, `question_multi_axis`, `svg`) so the migration script
  * and the endpoint agree on what counts as a section boundary. The wider
  * selector in `support-block-utils.isQuestionBlock` is a separate concern
- * (support generation) and intentionally not reused here.
+ * (support generation) and intentionally not reused here. A geometry
+ * drawing with proof goals is the exception: see `isQuestion`.
  */
 export const QUESTION_TYPES = new Set([
   'question_select',
@@ -42,11 +43,15 @@ export type QuestionType =
   | 'question_algebra'
   | 'question_proof'
 
-/** Type guard: true when `block` is one of the partition-anchor question types. */
+/**
+ * Type guard: true when `block` anchors a section — one of the question
+ * types, or a geometry drawing with goals to prove (a question the student
+ * answers, not a figure to fuse with the intro).
+ */
 export function isQuestion(block: {
   type: string
-}): block is ContentBlock & { type: QuestionType } {
-  return QUESTION_TYPES.has(block.type as QuestionType)
+}): block is ContentBlock & { type: QuestionType | 'question_geometry' } {
+  return QUESTION_TYPES.has(block.type as QuestionType) || isGeometryProof(block)
 }
 
 /** Empty rich_text placeholder used when shared blocks end up empty after partitioning. */

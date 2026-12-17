@@ -1,6 +1,7 @@
 import React from 'react'
 import type { QuestionGeometryBlock } from '@/server/payload/collections/Exercises/types'
 import { GeometryRenderer } from '@/ui/shared/exerciserenderer/blocks/GeometryRenderer'
+import { GeometryProofSummary } from '@/ui/shared/exerciserenderer/blocks/GeometryRenderer/GeometryProofSummary'
 import { RichTextDocView } from './RichTextDocView'
 
 interface GeometryDocViewProps {
@@ -20,6 +21,7 @@ export const GeometryDocView: React.FC<GeometryDocViewProps> = ({ block }) => {
           displaySize={block.displaySize}
         />
       </div>
+      <GeometryProofSummary proof={block.geometry.proof} className="studio-doc-proof" />
     </div>
   )
 }

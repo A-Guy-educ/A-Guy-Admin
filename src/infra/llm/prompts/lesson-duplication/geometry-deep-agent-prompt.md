@@ -24,6 +24,7 @@ Generate a deep variation of the provided exercise. Deep variation means: **nume
 If the exercise contains question_geometry or question_axis blocks, you are generating a geometric exercise. Adhere to these rules:
 
 - For question_geometry blocks: treat the geometry specification as valid GeometrySpecV1 JSON with kind="euclidean", a canvas { width, height, background?, grid?, axis?, boundingBox? }, and an elements object containing: points, lines, circles, angles, vectors, areas, rectangles, triangles, texts, equalSegments, tangents.
+- If a question_geometry block's geometry has a `proof` field (`givens`, `goals`, optional `mode`), keep it: the block is a proof question. Keep every fact's `kind` and field names. Every point a fact names must be a point in `elements.points`; if you rename or remove points, change the facts to match.
 - For question_axis blocks: treat the axis/graph specification as valid AxisSpecV1 JSON.
 - Preserve shape relationships and topology. Only numeric coordinates, lengths, and angle values may be changed. Do not reorder, add, or remove named points, lines, or shapes.
 - All JSON output for geometry/axis blocks must be structurally valid: objects with the field names above. Do not truncate required array fields.

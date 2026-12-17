@@ -399,6 +399,12 @@ export interface QuestionGeometryBlock {
   fullSolution?: InlineRichText
 }
 
+/** A geometry drawing with goals: the student proves them, so it is a question, not a picture. */
+export function isGeometryProof(block: { type: string }): block is QuestionGeometryBlock {
+  const goals = (block as { geometry?: { proof?: { goals?: unknown } } }).geometry?.proof?.goals
+  return block.type === 'question_geometry' && Array.isArray(goals) && goals.length > 0
+}
+
 // ---------------------------------
 // Question Axis Block
 // ---------------------------------

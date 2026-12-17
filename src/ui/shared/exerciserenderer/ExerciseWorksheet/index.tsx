@@ -36,6 +36,7 @@ import { RichTextRenderer } from '../blocks/RichTextRenderer'
 import { HtmlBlockRenderer } from '../blocks/HtmlBlockRenderer'
 import { SvgRenderer } from '../blocks/SvgRenderer'
 import { GeometryRenderer } from '../blocks/GeometryRenderer'
+import { GeometryProofSummary } from '../blocks/GeometryRenderer/GeometryProofSummary'
 import type { NumberLineSpecV1 } from '@/infra/contracts/graphics/numberLine.v1'
 import { AxisRenderer } from '../blocks/AxisRenderer'
 import { NumberLineView } from '../blocks/NumberLineRenderer'
@@ -251,6 +252,7 @@ function renderBlockContent({
       >
         <div className="my-4 rounded-xl border bg-card p-card-padding-sm">
           <GeometryRenderer blockId={b.id} spec={b.geometry} displaySize={b.displaySize} />
+          <GeometryProofSummary proof={b.geometry.proof} />
         </div>
       </GraphWithPrompt>
     )
