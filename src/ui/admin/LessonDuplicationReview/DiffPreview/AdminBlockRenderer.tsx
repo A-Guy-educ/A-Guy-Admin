@@ -16,6 +16,7 @@ import { RichTextRenderer } from '@/ui/shared/exerciserenderer/blocks/RichTextRe
 import { LatexBlockRenderer } from '@/ui/shared/exerciserenderer/blocks/LatexBlockRenderer'
 import { SvgRenderer } from '@/ui/shared/exerciserenderer/blocks/SvgRenderer'
 import { GeometryRenderer } from '@/ui/shared/exerciserenderer/blocks/GeometryRenderer'
+import { GeometryProofSummary } from '@/ui/shared/exerciserenderer/blocks/GeometryRenderer/GeometryProofSummary'
 import { AxisRenderer } from '@/ui/shared/exerciserenderer/blocks/AxisRenderer'
 import { NumberLineView } from '@/ui/shared/exerciserenderer/blocks/NumberLineRenderer'
 import { MultiAxisRenderer } from '@/ui/shared/exerciserenderer/blocks/MultiAxisRenderer'
@@ -107,6 +108,7 @@ function BlockItem({ block }: { block: ContentBlock }) {
           spec={geometryBlock.geometry as GeometrySpecV1}
           displaySize={geometryBlock.displaySize}
         />
+        <GeometryProofSummary proof={geometryBlock.geometry?.proof} />
       </GraphWithPrompt>
     )
   }

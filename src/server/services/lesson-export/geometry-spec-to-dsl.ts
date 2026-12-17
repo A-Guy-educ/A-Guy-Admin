@@ -16,8 +16,26 @@
  *   - Vectors, areas, rectangles, triangles, texts, equalSegments,
  *     equalAngles, tangents, interactionSpec — not emitted (parser has no
  *     reverse row for most of these; adding later is non-breaking).
+ *
+ * A proof (`spec.proof`) is emitted in full under `--- הוכחה: … ---` headers
+ * (see parse-geometry-proof-dsl.ts), so it round-trips.
  */
 import type { GeometrySpecV1 } from '@/infra/contracts/graphics/geometry.v1'
+import type {
+  GeometryProofFact,
+  GeometryProofV1,
+} from '@/infra/contracts/graphics/geometry-proof.v1'
+import {
+  PROOF_KIND_SPECS,
+  proofFactBoxes,
+  proofFactDegrees,
+} from '@/infra/utils/graphics/geometry-proof-kinds'
+import {
+  PROOF_GIVENS_HEADER,
+  PROOF_GOALS_HEADER,
+  PROOF_MODE_FIELD,
+  PROOF_MODE_HE,
+} from '@/server/services/text-lesson-import/parse-geometry-proof-dsl'
 
 type GeomElements = GeometrySpecV1['elements']
 type GeomPoint = GeomElements['points'][number]
@@ -124,6 +142,26 @@ function emitAngle(angle: GeomAngle): string {
   return joinFields([`* זווית ${name}`, ...fields])
 }
 
+/** `* <kind's Hebrew name> | <letters> | … [| <degrees>°]`, as parse-geometry-proof-dsl.ts reads it. */
+function emitProofFact(fact: GeometryProofFact): string {
+  const degrees = proofFactDegrees(fact)
+  return joinFields([
+    `* ${PROOF_KIND_SPECS[fact.kind].label}`,
+    ...proofFactBoxes(fact).map((names) => names.join('')),
+    degrees !== undefined ? `${fmt(degrees)}°` : null,
+  ])
+}
+
+function emitProof(proof: GeometryProofV1): string[] {
+  const givens = proof.givens ?? []
+  return [
+    ...(givens.length > 0 ? [PROOF_GIVENS_HEADER, ...givens.map(emitProofFact)] : []),
+    PROOF_GOALS_HEADER,
+    ...proof.goals.map(emitProofFact),
+    ...(proof.mode ? [`* ${PROOF_MODE_FIELD}: ${PROOF_MODE_HE[proof.mode]}`] : []),
+  ]
+}
+
 /**
  * Serialize a GeometrySpecV1 to Hebrew `--- <section> ---` DSL. Returns `''`
  * when the spec has no renderable content.
@@ -143,6 +181,9 @@ export function geometrySpecToDsl(spec: GeometrySpecV1): string {
   }
   if (elements.angles.length > 0) {
     sections.push(`--- זוויות לתצוגה ---`, ...elements.angles.map(emitAngle))
+  }
+  if (spec.proof) {
+    sections.push(...emitProof(spec.proof))
   }
 
   return sections.join('\n')

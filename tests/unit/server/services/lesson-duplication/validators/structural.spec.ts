@@ -791,6 +791,57 @@ describe('validateExerciseStructural', () => {
       ]
       expect(validateExerciseStructural(blocks)).toHaveLength(0)
     })
+
+    const proofDrawing = (proof: unknown) => ({
+      kind: 'euclidean',
+      canvas: { width: 400, height: 300 },
+      elements: {
+        points: [
+          { name: 'A', x: 0, y: 0 },
+          { name: 'B', x: 4, y: 0 },
+          { name: 'C', x: 4, y: 3 },
+          { name: 'D', x: 0, y: 3 },
+        ],
+        lines: [],
+        circles: [],
+        angles: [],
+      },
+      proof,
+    })
+
+    it('passes a drawing with a proof', () => {
+      const blocks: ContentBlock[] = [
+        makeQuestionGeometry(
+          'qg-1',
+          proofDrawing({
+            givens: [{ kind: 'parallelogram', q: ['A', 'B', 'C', 'D'] }],
+            goals: [{ kind: 'segment_eq', a: ['A', 'B'], b: ['C', 'D'] }],
+          }),
+          true,
+          true,
+          true,
+          true,
+        ),
+      ]
+      expect(validateExerciseStructural(blocks)).toHaveLength(0)
+    })
+
+    it('fails a proof that names a point the drawing lacks', () => {
+      const blocks: ContentBlock[] = [
+        makeQuestionGeometry(
+          'qg-1',
+          proofDrawing({ goals: [{ kind: 'segment_eq', a: ['A', 'B'], b: ['C', 'E'] }] }),
+          true,
+          true,
+          true,
+          true,
+        ),
+      ]
+      const failures = validateExerciseStructural(blocks)
+      expect(failures).toHaveLength(1)
+      expect(failures[0].code).toBe(FAILURE_CODES.INVALID_GEOMETRY_SPEC)
+      expect(failures[0].message).toContain('Proof names point "E"')
+    })
   })
 
   describe('INVALID_AXIS_SPEC', () => {

@@ -84,6 +84,67 @@ describe('isQuestion', () => {
   ])('returns false for %s (not a partition anchor)', (type) => {
     expect(isQuestion({ type })).toBe(false)
   })
+
+  it('returns true for a geometry drawing with proof goals', () => {
+    expect(isQuestion(geometryDrawing(PROOF))).toBe(true)
+  })
+})
+
+const PROOF = {
+  goals: [{ kind: 'segment_eq', a: ['A', 'B'], b: ['B', 'C'] }],
+  mode: 'easy',
+}
+
+function geometryDrawing(proof?: typeof PROOF): ContentBlock {
+  return {
+    id: `geo-${Math.random().toString(36).slice(2, 8)}`,
+    type: 'question_geometry',
+    prompt: { type: 'rich_text', format: 'md-math-v1', value: '', mediaIds: [] },
+    layout: 'textRight',
+    geometry: {
+      kind: 'euclidean',
+      canvas: { width: 400, height: 300 },
+      elements: {
+        points: [
+          { name: 'A', x: 0, y: 0 },
+          { name: 'B', x: 1, y: 0 },
+          { name: 'C', x: 1, y: 1 },
+        ],
+        lines: [],
+        circles: [],
+        angles: [],
+      },
+      ...(proof ? { proof } : {}),
+    },
+  } as ContentBlock
+}
+
+describe('partitionBlocks — geometry proofs', () => {
+  it('anchors a section on a proof drawing and keeps its proof whole', () => {
+    const intro = richText('נתון משולש ABC')
+    const picture = geometryDrawing()
+    const proofDrawing = geometryDrawing(PROOF)
+    const after = questionFreeResponse('מה אורך AB?')
+
+    const result = partitionBlocks([intro, picture, proofDrawing, after])
+
+    // The intro still fuses into the picture; the proof is a section of its own.
+    expect(result.exerciseSharedBlocks).toHaveLength(1)
+    expect(result.exerciseSharedBlocks[0].id).toBe(picture.id)
+    expect(result.sections.map((s) => s.contentBlocks.map((b) => b.id))).toEqual([
+      [proofDrawing.id],
+      [after.id],
+    ])
+    expect(result.sections[0].title).toBe('סעיף א')
+    const kept = result.sections[0].contentBlocks[0] as { geometry: { proof?: unknown } }
+    expect(kept.geometry.proof).toEqual(PROOF)
+  })
+
+  it('treats a drawing with no goals as a figure, as before', () => {
+    const result = partitionBlocks([geometryDrawing(), questionFreeResponse('?')])
+    expect(result.exerciseSharedBlocks).toHaveLength(1)
+    expect(result.sections).toHaveLength(1)
+  })
 })
 
 describe('emptyPlaceholder', () => {

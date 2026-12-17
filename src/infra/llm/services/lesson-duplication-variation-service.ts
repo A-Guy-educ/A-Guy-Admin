@@ -25,6 +25,7 @@ import { LLMProviderType } from '../providers/types'
 import { logger } from '@/infra/utils/logger'
 import { VariationGenerationError } from '../errors'
 import { ContentSchema } from '@/server/payload/collections/Exercises/schemas'
+import { carryGeometryProofs } from '@/server/services/lesson-duplication/geometry-proof-carry'
 import { SolutionDerivationOutputSchema } from '../schemas/lesson-duplication-output'
 
 /**
@@ -339,8 +340,11 @@ export async function generateVariation(
     throw new VariationGenerationError(exerciseId, 'Unexpected: pass 2 produced no output')
   }
 
-  // Merge: pass-1 blocks (question/hint) + pass-2 solution fields
-  const mergedBlocks = mergePassOutputs(pass1Output, pass2Patch)
+  // Merge: pass-1 blocks (question/hint) + pass-2 solution fields. A geometry
+  // proof the model dropped goes back on its drawing, so a proof question
+  // doesn't quietly turn into a picture.
+  const sourceBlocks = (exercise.content as { blocks?: unknown[] } | null)?.blocks ?? []
+  const mergedBlocks = carryGeometryProofs(sourceBlocks, mergePassOutputs(pass1Output, pass2Patch))
 
   // Sanitize AI output before we hand it to payload.create. Catches the
   // common "Gemini hallucinated a field" class of bug (e.g. `answer.kind` on a

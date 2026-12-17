@@ -40,6 +40,7 @@ import { HtmlBlockRenderer } from '../blocks/HtmlBlockRenderer'
 import { RichTextRenderer } from '../blocks/RichTextRenderer'
 import { SvgRenderer } from '../blocks/SvgRenderer'
 import { GeometryRenderer } from '../blocks/GeometryRenderer'
+import { GeometryProofSummary } from '../blocks/GeometryRenderer/GeometryProofSummary'
 import { AxisRenderer } from '../blocks/AxisRenderer'
 import { GraphWithPrompt } from '../blocks/GraphWithPrompt'
 import { LatexBlockRenderer } from '../blocks/LatexBlockRenderer'
@@ -501,6 +502,7 @@ export function ExerciseRenderer({
                       spec={geometryBlock.geometry as GeometrySpecV1}
                       displaySize={geometryBlock.displaySize}
                     />
+                    <GeometryProofSummary proof={geometryBlock.geometry?.proof} />
                   </GraphWithPrompt>
                 )
               }
