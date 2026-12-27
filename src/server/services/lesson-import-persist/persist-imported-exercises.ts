@@ -6,6 +6,10 @@
  */
 import type { PayloadRequest } from 'payload'
 
+import {
+  pickRecommendedTiming,
+  type RecommendedTiming,
+} from '@/server/constants/recommended-timing'
 import { ContentSchema } from '@/server/payload/collections/Exercises/schemas'
 import type { ContentBlock } from '@/server/payload/collections/Exercises/types'
 import { generateId } from '@/server/payload/collections/Exercises/types'
@@ -44,6 +48,8 @@ export interface PersistTarget {
   lessonType?: LessonType
   /** Lesson-page fields from the file. On append they only fill blank fields. */
   lessonDetails?: LessonDetails
+  /** Yearly-plan slot from the file. On append it only fills a lesson with no timing. */
+  recommendedTiming?: RecommendedTiming
   /** The lesson's own blocks from the file. On append they go after the existing ones. */
   lessonBlocks?: ContentBlock[]
 }
@@ -163,6 +169,7 @@ async function resolveLesson(
       type: target.lessonType ?? 'learning',
       title: target.lessonTitle,
       ...target.lessonDetails,
+      ...(target.recommendedTiming ? { recommendedTiming: target.recommendedTiming } : {}),
       ...(target.lessonBlocks?.length ? { content: { blocks: target.lessonBlocks } } : {}),
       order,
       status: 'draft',
@@ -340,6 +347,9 @@ async function writeLessonPlaylist(
         target.lessonDetails ?? {},
         target.lessonBlocks ?? [],
       )
+      if (target.recommendedTiming && !pickRecommendedTiming(fresh)) {
+        lessonUpdate = { ...lessonUpdate, recommendedTiming: target.recommendedTiming }
+      }
     } catch (err) {
       console.error('[lesson-import] failed to re-read lesson.blocks; using snapshot', err)
     }

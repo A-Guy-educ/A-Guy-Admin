@@ -12,6 +12,7 @@ import {
   type FullLessonFile,
   type FullLessonSection,
 } from '@/infra/contracts/lesson-full-json/v1'
+import { pickRecommendedTiming } from '@/server/constants/recommended-timing'
 import {
   meaningfulLessonBlocks,
   pickLessonDetails,
@@ -62,6 +63,7 @@ export function buildFullLessonExport(
   sectionsByExerciseId: Map<string, Doc[]>,
 ): FullLessonFile {
   const type = lesson.type as FullLessonFile['lesson']['type']
+  const recommendedTiming = pickRecommendedTiming(lesson)
   return {
     format: FULL_LESSON_FORMAT,
     version: FULL_LESSON_VERSION,
@@ -70,6 +72,7 @@ export function buildFullLessonExport(
       title: (lesson.title as string) || 'שיעור',
       ...(type ? { type } : {}),
       ...pickLessonDetails(lesson),
+      ...(recommendedTiming ? { recommendedTiming } : {}),
       blocks: meaningfulLessonBlocks(lesson).map(compactBlock),
     },
     exercises: exerciseDocs.map((ex, i) =>
