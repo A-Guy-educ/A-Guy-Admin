@@ -14,6 +14,11 @@ import type { GeometrySpecV1 } from '@/infra/contracts/graphics/geometry.v1'
 import type { PositionEnum } from '@/infra/contracts/primitives'
 import { applyCanvasBox, applyCanvasWidth } from '@/infra/utils/graphics/geometry-canvas-size'
 import { computeContentBoundingBox } from '@/infra/utils/graphics/geometry-content-bounds'
+import {
+  buildProofFromDsl,
+  proofGroupForHeader,
+  type ProofDslRow,
+} from './parse-geometry-proof-dsl'
 
 export interface ParseGeometryDslResult {
   spec: GeometrySpecV1
@@ -577,6 +582,8 @@ export function parseGeometryDsl(raw: string): ParseGeometryDslResult {
   let canvasWidth: number | undefined
   let canvasHeight: number | undefined
   let canvasGrid: boolean | undefined
+  /** Rows under the `--- הוכחה: … ---` headers; see parse-geometry-proof-dsl.ts. */
+  const proofRows: ProofDslRow[] = []
 
   let currentGroup: string | null = null
 
@@ -794,6 +801,11 @@ export function parseGeometryDsl(raw: string): ParseGeometryDslResult {
         warnings.push(`Skipped marker row: ${body}`)
         break
       }
+      case 'proof_givens':
+      case 'proof_goals':
+        // Read after the loop, once every point is known.
+        proofRows.push({ group: currentGroup, head: item.head, fields: item.fields, raw: body })
+        break
       default:
         warnings.push(`Skipped unknown group '${currentGroup}': ${body}`)
     }
@@ -867,13 +879,20 @@ export function parseGeometryDsl(raw: string): ParseGeometryDslResult {
     (spec.elements.vectors?.length ?? 0) > 0 ||
     bareCircleRefs.length > 0
 
-  return { spec, warnings, hasContent, bareCircleRefs }
+  const proof = buildProofFromDsl(
+    proofRows,
+    spec.elements.points.map((p) => p.name),
+    warnings,
+  )
+  return { spec: proof ? { ...spec, proof } : spec, warnings, hasContent, bareCircleRefs }
 }
 
 // --- Group header normalisation --------------------------------------------
 
 function normalizeGroupHeader(raw: string): string | null {
   const t = raw.trim()
+  const proofGroup = proofGroupForHeader(t)
+  if (proofGroup) return proofGroup
   if (/קנבס|רשת|Grid/i.test(t)) return 'canvas'
   if (/נקודות/.test(t)) return 'points'
   if (/ישרים|קטעים/.test(t)) return 'segments'

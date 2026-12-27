@@ -5,16 +5,19 @@
 import { frac, isInteger, isZero } from '@/infra/math/equation/equation_fraction'
 import { seededRandom, shuffle } from '@/infra/math/equation/equation_options'
 import { num, type Expr } from '@/infra/math/equation/equation_types'
+import { lineLatex } from './algebra_print'
 import { ALGEBRA_RULES, algebraKey, correctMoves } from './algebra_solver'
 import type { AlgebraMistake, AlgebraTechnique, MistakeReason, MoveLabel } from './algebra_types'
 import { equivalent } from './algebra_value'
 
 export const ALGEBRA_OPTION_COUNT = 3
 
-export type AlgebraOption = { key: string; result: Expr } & (
-  | { correct: true; label: MoveLabel }
-  | { correct: false; reason: MistakeReason }
-)
+export type AlgebraOption = {
+  key: string
+  result: Expr
+  /** What the button shows: the next line, or the operation to do (order of operations). */
+  display: string
+} & ({ correct: true; label: MoveLabel } | { correct: false; reason: MistakeReason })
 
 /** The first whole number nudged away from zero, as a generic arithmetic slip. */
 function bumpNumber(e: Expr): Expr | null {
@@ -68,17 +71,21 @@ export function generateAlgebraOptions(
   count = ALGEBRA_OPTION_COUNT,
 ): AlgebraOption[] {
   const random = seededRandom(seed)
+  const face = (m: { result: Expr; display?: string }) =>
+    m.display ?? lineLatex(m.result, technique)
   const correct: AlgebraOption[] = correctMoves(e, technique).map((m) => ({
     key: m.key,
     result: m.result,
+    display: face(m),
     correct: true,
     label: m.label,
   }))
   if (!correct.length) return []
 
   const taken = new Set([algebraKey(e), ...correct.map((o) => o.key)])
-  const slip = bumpNumber(correct[0].result)
-  // Typical mistakes first, an arithmetic slip as filler.
+  // An arithmetic slip fills in when a line has few typical mistakes. Order of
+  // operations shows operations, not lines, so it gets misread signs instead.
+  const slip = technique === 'order' ? null : bumpNumber(correct[0].result)
   const candidates: AlgebraMistake[] = [
     ...shuffle(ALGEBRA_RULES[technique].mistakes(e), random),
     ...(slip ? [{ result: slip, reason: 'arithmetic' as const }] : []),
@@ -86,7 +93,7 @@ export function generateAlgebraOptions(
   const wrong = candidates.reduce<AlgebraOption[]>((acc, m) => {
     const key = algebraKey(m.result)
     if (taken.has(key) || acc.some((o) => o.key === key) || equivalent(m.result, e)) return acc
-    return [...acc, { key, result: m.result, correct: false, reason: m.reason }]
+    return [...acc, { key, result: m.result, display: face(m), correct: false, reason: m.reason }]
   }, [])
 
   const [main, ...otherCorrect] = correct

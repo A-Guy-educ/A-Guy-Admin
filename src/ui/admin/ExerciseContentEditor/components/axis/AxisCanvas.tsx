@@ -4,7 +4,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { AxisSpecV1 } from '@/infra/contracts/graphics/axis.v1'
 import type { JXGBoard, JXGElement } from 'jsxgraph'
 import { JSXGraphBoard } from '../shared/JSXGraphBoard'
-import { getDefaultAxisPointColor } from '@/infra/contracts/graphics/textColors'
+import { cssVarToHex, getDefaultAxisPointColor } from '@/infra/contracts/graphics/textColors'
+import type { MarkPoint } from '@/infra/math/points/points_marking'
 import { resolveViewport } from '@/infra/utils/graphics/viewport-utils'
 import { createLocusOnBoard } from '@/ui/shared/exerciserenderer/graphics/axisElements'
 import { parseMathExpression } from '@/ui/shared/exerciserenderer/utils/safeMathEval'
@@ -17,13 +18,15 @@ interface AxisCanvasProps {
   id: string
   axis: AxisSpecV1
   onPointMoved?: (index: number, x: number, y: number) => void
+  /** Points the student must mark: drawn as fixed rings, for the author only. */
+  answerPoints?: MarkPoint[]
 }
 
 const MIN_BOARD_PX = 320
 const MAX_BOARD_PX = 600
 const DEFAULT_BOARD_PX = 500
 
-export const AxisCanvas: React.FC<AxisCanvasProps> = ({ id, axis, onPointMoved }) => {
+export const AxisCanvas: React.FC<AxisCanvasProps> = ({ id, axis, onPointMoved, answerPoints }) => {
   const boardRef = useRef<JXGBoard | null>(null)
   const isSyncingRef = useRef(false)
   const elementsRef = useRef<Map<string, JXGElement>>(new Map())
@@ -244,6 +247,27 @@ export const AxisCanvas: React.FC<AxisCanvasProps> = ({ id, axis, onPointMoved }
         if (el) elementsRef.current.set(elemId, el as unknown as JXGElement)
       })
 
+      // The answer of a marking question, redrawn on every sync
+      const answerColor = cssVarToHex('--text-highlight-4')
+      ;(answerPoints ?? []).forEach((point, index) => {
+        const elemId = `answer-${index}`
+        newIds.add(elemId)
+        const existing = elementsRef.current.get(elemId)
+        if (existing) board.removeObject(existing)
+        const attrs: Record<string, unknown> = {
+          name: point.label ?? '',
+          withLabel: !!point.label,
+          size: 6,
+          fixed: true,
+          strokeColor: answerColor,
+          strokeWidth: 2,
+          fillOpacity: 0,
+          label: { strokeColor: answerColor, offset: [8, 10], fontSize: 13 },
+        }
+        const el = board.create('point', [point.x, point.y], attrs)
+        elementsRef.current.set(elemId, el)
+      })
+
       // Remove stale elements
       for (const oldId of existingIds) {
         if (!newIds.has(oldId)) {
@@ -258,7 +282,7 @@ export const AxisCanvas: React.FC<AxisCanvasProps> = ({ id, axis, onPointMoved }
       board.unsuspendUpdate()
       isSyncingRef.current = false
     }
-  }, [axis, onPointMoved])
+  }, [axis, onPointMoved, answerPoints])
 
   const syncToBoardRef = useRef(syncToBoard)
   syncToBoardRef.current = syncToBoard

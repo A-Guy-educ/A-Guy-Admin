@@ -614,14 +614,19 @@ function getBlockTypeLabel(block: ContentBlock): string {
   if (block.type === 'question_table') return 'Table Question'
   if (block.type === 'html') return 'HTML Block'
   if (block.type === 'question_matching') return 'Matching'
-  if (block.type === 'question_equation') return 'Equation'
+  if (block.type === 'question_equation') {
+    return block.mode === 'system' ? 'System of equations' : 'Equation'
+  }
   if (block.type === 'question_algebra') return 'Algebra technique'
   if (block.type === 'question_proof') return 'Proof'
   if (block.type === 'svg') return 'SVG Image'
   if (block.type === 'media') return 'Media'
   if (block.type === 'latex') return 'LaTeX'
   if (block.type === 'question_geometry') return 'Geometry'
-  if (block.type === 'question_axis') return 'Axis Graph'
+  if (block.type === 'question_axis') {
+    if (block.axis.kind === 'numberLine') return 'Number line'
+    return block.answer?.kind === 'points' ? 'Mark points' : 'Axis Graph'
+  }
   if (block.type === 'question_multi_axis') return 'Multi Axis Graph'
   return block.type
 }

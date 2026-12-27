@@ -5,6 +5,7 @@ import type {
   QuestionGeometryBlock,
   GraphLayout,
 } from '@/server/payload/collections/Exercises/types'
+import { GeometryProofSection } from '../components/geometry/proof/GeometryProofSection'
 import { GeometrySpecEditor } from './GeometrySpecEditor'
 import { InlineRichTextEditor } from './InlineRichTextEditor'
 
@@ -66,6 +67,14 @@ export const GeometryEditor: React.FC<GeometryEditorProps> = ({ block, onChange 
       <div className="question-editor-section">
         <GeometrySpecEditor
           canvasId={`geo-canvas-${block.id}`}
+          spec={block.geometry}
+          onChange={(geometry) => onChange({ ...block, geometry })}
+        />
+      </div>
+
+      <div className="question-editor-section">
+        <label className="question-editor-label">Proof</label>
+        <GeometryProofSection
           spec={block.geometry}
           onChange={(geometry) => onChange({ ...block, geometry })}
         />

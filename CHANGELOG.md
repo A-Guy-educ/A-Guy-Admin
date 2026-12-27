@@ -2,8 +2,23 @@
 
 ## [Unreleased]
 
+- chore: Release v0.73.0 ([#869](https://github.com/A-Guy-educ/A-Guy-Admin/pull/869)) — @aguyshayb
+## [v0.73.0] - 2026-12-27
+
+- feat(lessons): Add recommended timing in the school year ([#868](https://github.com/A-Guy-educ/A-Guy-Admin/pull/868)) — @aguyshayb
+- feat(user-learning-states): Add learning-mode kind ([#867](https://github.com/A-Guy-educ/A-Guy-Admin/pull/867)) — @aguyshayb
+- feat(exercises): Let authors turn a geometry drawing into a proof ([#855](https://github.com/A-Guy-educ/A-Guy-Admin/pull/855)) — @aguyshayb
+- feat(proof): Link proof rows to the geometry sketch ([#844](https://github.com/A-Guy-educ/A-Guy-Admin/pull/844)) — @aguyshayb
+- feat(exercises): Add a number line to the axis block ([#842](https://github.com/A-Guy-educ/A-Guy-Admin/pull/842)) — @aguyshayb
+- feat(exercises): Let students mark points on an axis question ([#841](https://github.com/A-Guy-educ/A-Guy-Admin/pull/841)) — @aguyshayb
+- feat(exercises): Add a system mode to the equation block ([#840](https://github.com/A-Guy-educ/A-Guy-Admin/pull/840)) — @aguyshayb
+- feat(math): Add an engine for systems of two linear equations ([#838](https://github.com/A-Guy-educ/A-Guy-Admin/pull/838)) — @aguyshayb
+- feat(exercises): Add fill-in-the-blanks mode to free-response questions ([#837](https://github.com/A-Guy-educ/A-Guy-Admin/pull/837)) — @aguyshayb
+- feat(exercises): Add order of operations and independence levels to algebra ([#836](https://github.com/A-Guy-educ/A-Guy-Admin/pull/836)) — @aguyshayb
 ## [v0.72.0] - 2026-12-05
 
+- promote: dev -> main (v0.72.0) ([#831](https://github.com/A-Guy-educ/A-Guy-Admin/pull/831)) — @aguyshayb
+- chore: Release v0.72.0 ([#830](https://github.com/A-Guy-educ/A-Guy-Admin/pull/830)) — @aguyshayb
 - feat(lessons): Add a markdown answers file to lessons ([#827](https://github.com/A-Guy-educ/A-Guy-Admin/pull/827)) — @aguyshayb
 - feat(exercises): Add independence levels to dynamic equations ([#826](https://github.com/A-Guy-educ/A-Guy-Admin/pull/826)) — @aguyshayb
 - feat(exercises): Add brackets, formulas and quadratics to equations and algebra ([#823](https://github.com/A-Guy-educ/A-Guy-Admin/pull/823)) — @aguyshayb

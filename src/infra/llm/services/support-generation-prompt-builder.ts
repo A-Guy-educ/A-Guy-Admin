@@ -4,11 +4,15 @@
  */
 import type { ContentBlock } from '@/server/payload/collections/Exercises/types'
 import { analyzeAlgebra } from '@/infra/math/algebra/algebra_analysis'
+import { lineLatex } from '@/infra/math/algebra/algebra_print'
 import { ALGEBRA_TECHNIQUE_NAMES } from '@/infra/math/algebra/algebra_types'
 import { solveEquation } from '@/infra/math/equation/equation_analysis'
 import { fractionLatex } from '@/infra/math/equation/equation_fraction'
-import { exprLatex } from '@/infra/math/equation/equation_latex'
 import { dynamicEquationOf } from '@/infra/math/equation/equation_source'
+import { numberLineAnswerKey } from '@/infra/math/numberline/numberline'
+import { formatMarkPoints } from '@/infra/math/points/points_marking'
+import { analyzeSystem } from '@/infra/math/system/system_analysis'
+import { systemSourcesOf } from '@/infra/math/system/system_source'
 
 export interface SupportPromptInput {
   block: ContentBlock
@@ -69,6 +73,16 @@ function extractAnswerText(block: ContentBlock): string {
   }
 
   if (block.type === 'question_free_response') {
+    const blanks = block.answer.blanks
+    if (blanks) {
+      const filled = blanks
+        .map((blank, i) => {
+          const choices = blank.choices ? ` (chosen from: ${blank.choices.join(' / ')})` : ''
+          return `Blank ${i + 1}: ${blank.acceptedAnswers.join(' or ')}${choices}`
+        })
+        .join('; ')
+      return `Fill in the blanks (each ___ in the question, in order). ${filled}`
+    }
     return `Accepted answers: ${block.answer.acceptedAnswers.join(', ')}`
   }
 
@@ -95,6 +109,16 @@ function extractAnswerText(block: ContentBlock): string {
     return `Matching pairs: ${pairs}`
   }
 
+  if (block.type === 'question_equation' && block.mode === 'system') {
+    const sources = systemSourcesOf(block)
+    const analysis = sources && analyzeSystem(sources, block.systemMethod ?? null)
+    const method = block.systemMethod ? `by ${block.systemMethod}` : 'by a method the student picks'
+    const solution = analysis?.ok
+      ? ` Solution: x = ${fractionLatex(analysis.solution.x)}, y = ${fractionLatex(analysis.solution.y)}.`
+      : ''
+    return `System of equations: ${block.source}; ${block.secondSource}, solved ${method}.${solution}`
+  }
+
   if (block.type === 'question_equation') {
     const start = block.mode === 'dynamic' ? dynamicEquationOf(block) : null
     const solutions = start && solveEquation(start)
@@ -113,7 +137,7 @@ function extractAnswerText(block: ContentBlock): string {
 
   if (block.type === 'question_algebra') {
     const analysis = analyzeAlgebra(block.source, block.technique)
-    const result = analysis.ok ? ` = ${exprLatex(analysis.result)}` : ''
+    const result = analysis.ok ? ` = ${lineLatex(analysis.result, block.technique)}` : ''
     return `${ALGEBRA_TECHNIQUE_NAMES[block.technique]}: ${block.source}${result}`
   }
 
@@ -124,6 +148,18 @@ function extractAnswerText(block: ContentBlock): string {
       )
       .join('; ')
     return `Proof (claim | reason): ${rows}`
+  }
+
+  if (
+    block.type === 'question_axis' &&
+    block.axis.kind === 'numberLine' &&
+    block.answer?.kind === 'numberLine'
+  ) {
+    return numberLineAnswerKey(block.axis, block.answer)
+  }
+
+  if (block.type === 'question_axis' && block.answer?.kind === 'points') {
+    return `The student marks these points on the coordinate plane: ${formatMarkPoints(block.answer.points)}`
   }
 
   return '(answer not extractable for this block type)'

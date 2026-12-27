@@ -26,6 +26,8 @@ import type {
   SvgBlock,
   TrueFalseAnswer,
 } from './types'
+import type { AxisSpecV1 } from '@/infra/contracts/graphics/axis.v1'
+import type { NumberLineSpecV1 } from '@/infra/contracts/graphics/numberLine.v1'
 import { generateId } from './types'
 
 export { generateId }
@@ -33,6 +35,31 @@ export { generateId }
 // ---------------------------------
 // Default Content Container
 // ---------------------------------
+/** A coordinate plane from -10 to 10, drawn as a static picture. */
+export const DEFAULT_PLANE = (): AxisSpecV1 => ({
+  kind: 'cartesian',
+  units: 1,
+  grid: { enabled: true, color: '#e0e0e0' },
+  axes: {
+    showNumbers: true,
+    showLabels: true,
+    ticks: 1,
+    labels: { x: 'x', y: 'y' },
+    origin: { x: 0, y: 0 },
+  },
+  viewport: { xMin: -10, xMax: 10, yMin: -10, yMax: 10 },
+  elements: { points: [], graphs: [] },
+  interactive: false,
+})
+
+/** A number line from 0 to 1 in quarters. */
+export const DEFAULT_NUMBER_LINE = (): NumberLineSpecV1 => ({
+  kind: 'numberLine',
+  min: '0',
+  max: '1',
+  step: '1/4',
+})
+
 export const DEFAULT_CONTENT: () => { blocks: RichTextBlock[] } = () => ({
   blocks: [
     {
@@ -194,6 +221,22 @@ export const ExerciseBlockDefaults = {
     fullSolution: DEFAULT_HINT_SOLUTION(),
   }),
 
+  // A free-response question in fill-in mode, with a sample blank to show the ___ syntax.
+  question_fill_blanks: (): QuestionFreeResponseBlock => ({
+    id: generateId(),
+    type: 'question_free_response',
+    prompt: {
+      type: 'rich_text',
+      format: 'md-math-v1',
+      value: '$5 + ___ = 12$',
+      mediaIds: [],
+    },
+    answer: { acceptedAnswers: ['7'], blanks: [{ acceptedAnswers: ['7'] }] },
+    hint: DEFAULT_HINT_SOLUTION(),
+    solution: DEFAULT_HINT_SOLUTION(),
+    fullSolution: DEFAULT_HINT_SOLUTION(),
+  }),
+
   question_table: (): QuestionTableBlock => ({
     id: generateId(),
     type: 'question_table',
@@ -330,6 +373,21 @@ export const ExerciseBlockDefaults = {
     fullSolution: DEFAULT_HINT_SOLUTION(),
   }),
 
+  // An equation block in system mode: two equations in x and y, method left to the student.
+  question_equation_system: (): QuestionEquationBlock => ({
+    id: generateId(),
+    type: 'question_equation',
+    prompt: DEFAULT_HINT_SOLUTION(),
+    mode: 'system',
+    equation: { left: '2x + y', right: '7' },
+    steps: [],
+    source: '2x + y = 7',
+    secondSource: 'x - y = 2',
+    hint: DEFAULT_HINT_SOLUTION(),
+    solution: DEFAULT_HINT_SOLUTION(),
+    fullSolution: DEFAULT_HINT_SOLUTION(),
+  }),
+
   question_algebra: (): QuestionAlgebraBlock => ({
     id: generateId(),
     type: 'question_algebra',
@@ -421,25 +479,49 @@ export const ExerciseBlockDefaults = {
     type: 'question_axis',
     prompt: DEFAULT_HINT_SOLUTION(),
     layout: 'textRight' as const,
-    axis: {
-      kind: 'cartesian',
-      units: 1,
-      grid: { enabled: true, color: '#e0e0e0' },
-      axes: {
-        showNumbers: true,
-        showLabels: true,
-        ticks: 1,
-        labels: { x: 'x', y: 'y' },
-        origin: { x: 0, y: 0 },
-      },
-      viewport: { xMin: -10, xMax: 10, yMin: -10, yMax: 10 },
-      elements: { points: [], graphs: [] },
-      interactive: false,
-    },
+    axis: DEFAULT_PLANE(),
     displaySize: 'full',
     hint: DEFAULT_HINT_SOLUTION(),
     solution: DEFAULT_HINT_SOLUTION(),
     fullSolution: DEFAULT_HINT_SOLUTION(),
+  }),
+
+  // An axis question the student answers by marking two named points.
+  question_axis_points: (): QuestionAxisBlock => ({
+    ...ExerciseBlockDefaults.question_axis(),
+    prompt: {
+      type: 'rich_text',
+      format: 'md-math-v1',
+      value: 'Mark the points $A(2, 3)$ and $B(-4, 1)$.',
+      mediaIds: [],
+    },
+    axis: {
+      ...DEFAULT_PLANE(),
+      viewportMode: 'manual',
+      viewport: { xMin: -6, xMax: 6, yMin: -6, yMax: 6 },
+    },
+    answer: {
+      kind: 'points',
+      points: [
+        { label: 'A', x: 2, y: 3 },
+        { label: 'B', x: -4, y: 1 },
+      ],
+      snap: 1,
+    },
+  }),
+
+  // A number line with two boxes to fill in and a number to place between ticks.
+  question_number_line: (): QuestionAxisBlock => ({
+    ...ExerciseBlockDefaults.question_axis(),
+    prompt: {
+      type: 'rich_text',
+      format: 'md-math-v1',
+      value: String.raw`Fill in the missing numbers and place $\frac{1}{3}$ on the line.`,
+      mediaIds: [],
+    },
+    layout: 'textAbove',
+    axis: DEFAULT_NUMBER_LINE(),
+    answer: { kind: 'numberLine', blanks: ['1/4', '3/4'], marks: ['1/3'] },
   }),
 
   question_multi_axis: (): QuestionMultiAxisBlock => ({

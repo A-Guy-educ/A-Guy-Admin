@@ -5,7 +5,7 @@
  */
 import { fracFromDecimal } from './equation_fraction'
 import { EquationParseError, tokenize, type Token } from './equation_tokenize'
-import { X, num, type Equation, type Expr } from './equation_types'
+import { X, Y, num, type Equation, type Expr, type Unknowns } from './equation_types'
 
 export { EquationParseError }
 
@@ -17,7 +17,7 @@ function parseTokens(tokens: Token[]): Expr {
   let i = 0
   const peek = () => tokens[i]
   const isOp = (v: string) => peek()?.t === 'op' && (peek() as { v: string }).v === v
-  const startsFactor = () => ['num', 'x', 'open', 'frac', 'sqrt'].includes(peek()?.t ?? '')
+  const startsFactor = () => ['num', 'x', 'y', 'open', 'frac', 'sqrt'].includes(peek()?.t ?? '')
 
   function sum(): Expr {
     const terms = [product()]
@@ -87,6 +87,7 @@ function parseTokens(tokens: Token[]): Expr {
     i++
     if (token.t === 'num') return num(fracFromDecimal(token.text))
     if (token.t === 'x') return X
+    if (token.t === 'y') return Y
     if (token.t === 'frac') return { type: 'quotient', num: argument(), den: argument() }
     if (token.t === 'sqrt') return { type: 'sqrt', arg: argument() }
     throw new EquationParseError('Expected a number or x')
@@ -97,8 +98,9 @@ function parseTokens(tokens: Token[]): Expr {
   return result
 }
 
-export function parseEquation(source: string): Equation {
-  const tokens = tokenize(source)
+/** `unknowns`: x by default; y alone is read as the engine's x; 'xy' keeps both. */
+export function parseEquation(source: string, unknowns: Unknowns = 'x'): Equation {
+  const tokens = tokenize(source, unknowns)
   const equals = tokens.flatMap((token, index) =>
     token.t === 'op' && token.v === '=' ? [index] : [],
   )
@@ -109,8 +111,8 @@ export function parseEquation(source: string): Equation {
 }
 
 /** Parse a typed expression without "=", for the algebra techniques. */
-export function parseExpression(source: string): Expr {
-  const tokens = tokenize(source)
+export function parseExpression(source: string, unknowns: Unknowns = 'x'): Expr {
+  const tokens = tokenize(source, unknowns)
   if (!tokens.length) throw new EquationParseError('Type an expression')
   if (tokens.some((token) => token.t === 'op' && token.v === '=')) {
     throw new EquationParseError('Type an expression without "="')
@@ -121,8 +123,11 @@ export function parseExpression(source: string): Expr {
 export type MoveSymbol = '+' | '-' | '*' | '/'
 
 /** A typed both-sides move split into its leading symbol and the term after it: ÷2, −x, +3x². */
-export function parseMove(source: string): { symbol: MoveSymbol; term: Expr } {
-  const [first, ...rest] = tokenize(source)
+export function parseMove(
+  source: string,
+  unknowns: Unknowns = 'x',
+): { symbol: MoveSymbol; term: Expr } {
+  const [first, ...rest] = tokenize(source, unknowns)
   if (first?.t !== 'op' || first.v === '^' || first.v === '=') {
     throw new EquationParseError('Start with +, −, × or ÷')
   }

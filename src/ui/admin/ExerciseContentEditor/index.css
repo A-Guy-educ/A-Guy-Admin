@@ -3103,6 +3103,54 @@
   gap: 1rem;
 }
 
+.geometry-proof-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.proof-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.proof-letter-box-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+}
+
+.proof-letter-box,
+.proof-degrees-box {
+  width: auto;
+  font-family: ui-monospace, monospace;
+  text-align: center;
+}
+
+.proof-degrees-box {
+  width: 5rem;
+}
+
+.proof-letter-box--invalid {
+  border-color: var(--theme-error-500);
+  background: var(--theme-error-50);
+}
+
+.proof-fact-joiner {
+  font-size: 0.8125rem;
+  color: var(--theme-elevation-600);
+}
+
+.proof-fact-remove {
+  margin-inline-start: auto;
+}
+
+.proof-fact-issues {
+  font-size: 0.75rem;
+  color: var(--theme-error-500);
+}
+
 .panel-subsection {
   display: flex;
   flex-direction: column;

@@ -7,12 +7,14 @@ import { AlgebraLine } from './AlgebraLine'
 interface AlgebraSolvedPanelProps {
   start: Expr
   result: Expr
+  /** The order of operations has no x to check with. */
+  withCheck: boolean
   t: (key: string) => string
 }
 
 /** Finished message plus both ends evaluated at the same x. */
-export function AlgebraSolvedPanel({ start, result, t }: AlgebraSolvedPanelProps) {
-  const check = algebraCheck(start, result)
+export function AlgebraSolvedPanel({ start, result, withCheck, t }: AlgebraSolvedPanelProps) {
+  const check = withCheck ? algebraCheck(start, result) : null
   return (
     <div className="flex flex-col gap-content-gap-xs">
       <p role="status" className="text-center text-body-md font-bold text-success">

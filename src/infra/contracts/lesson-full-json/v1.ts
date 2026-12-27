@@ -11,6 +11,8 @@
  */
 import { z } from 'zod'
 
+import { SCHOOL_YEAR_MONTHS, WEEKS_OF_MONTH } from '@/server/constants/recommended-timing'
+
 export const FULL_LESSON_FORMAT = 'aguy-lesson-full'
 export const FULL_LESSON_VERSION = 2
 
@@ -62,6 +64,11 @@ const LessonSchema = z.object({
   commonMistakes: optionalText,
   additionalNotes: optionalText,
   lessonContextText: optionalText,
+  // Yearly-plan slot; weekIndex is recomputed on save so it isn't carried.
+  recommendedTiming: z
+    .object({ month: z.enum(SCHOOL_YEAR_MONTHS), week: z.enum(WEEKS_OF_MONTH) })
+    .nullable()
+    .optional(),
   // The lesson's own block stream (Lesson › Blocks tab), validated per block.
   blocks: z.array(z.unknown()).default([]),
 })

@@ -3,6 +3,9 @@ import type { QuestionEquationBlock } from '@/server/payload/collections/Exercis
 import { solveEquation } from '@/infra/math/equation/equation_analysis'
 import { fractionLatex } from '@/infra/math/equation/equation_fraction'
 import { dynamicEquationOf } from '@/infra/math/equation/equation_source'
+import { analyzeSystem } from '@/infra/math/system/system_analysis'
+import { pairLatex, systemPairOf, systemSourcesOf } from '@/infra/math/system/system_source'
+import { SYSTEM_METHOD_NAMES } from '@/infra/math/system/system_types'
 import { MathMarkdown } from '@/ui/shared/primitives/MathMarkdown'
 import { RichTextDocView } from './RichTextDocView'
 
@@ -21,6 +24,29 @@ function dynamicSolution(block: QuestionEquationBlock): string | null {
   return solutions ? solutions.map(fractionLatex).join(',\\ ') : null
 }
 
+/** A system: both equations under one brace, then x and y and the method. */
+function SystemDocView({ block }: EquationQuestionDocViewProps) {
+  const pair = systemPairOf(block)
+  const sources = systemSourcesOf(block)
+  const analysis = sources ? analyzeSystem(sources, block.systemMethod ?? null) : null
+  const method = block.systemMethod ? SYSTEM_METHOD_NAMES[block.systemMethod] : 'Student picks'
+  return (
+    <div dir="ltr">
+      {pair && <MathMarkdown content={`$${pairLatex(pair)}$`} />}
+      <div>
+        {method} →{' '}
+        <MathMarkdown
+          content={
+            analysis?.ok
+              ? `$x = ${fractionLatex(analysis.solution.x)},\\ y = ${fractionLatex(analysis.solution.y)}$`
+              : '?'
+          }
+        />
+      </div>
+    </div>
+  )
+}
+
 export const EquationQuestionDocView: React.FC<EquationQuestionDocViewProps> = ({ block }) => (
   <div className="studio-doc-question">
     {block.prompt.value.trim() && (
@@ -28,10 +54,14 @@ export const EquationQuestionDocView: React.FC<EquationQuestionDocViewProps> = (
         <RichTextDocView block={block.prompt} />
       </div>
     )}
-    <div dir="ltr">
-      <MathMarkdown content={`$${block.equation.left} = ${block.equation.right}$`} />
-    </div>
-    {block.mode === 'dynamic' ? (
+    {block.mode === 'system' ? (
+      <SystemDocView block={block} />
+    ) : (
+      <div dir="ltr">
+        <MathMarkdown content={`$${block.equation.left} = ${block.equation.right}$`} />
+      </div>
+    )}
+    {block.mode === 'system' ? null : block.mode === 'dynamic' ? (
       <div dir="ltr">
         Dynamic steps → <MathMarkdown content={`$x = ${dynamicSolution(block) ?? '?'}$`} />
       </div>

@@ -326,4 +326,75 @@ describe('full lesson JSON export → import', () => {
       expect(createMock).not.toHaveBeenCalled()
     })
   })
+
+  describe('recommended timing', () => {
+    const timedLesson = {
+      ...lesson,
+      recommendedTiming: { month: '10', week: '2', weekIndex: 6 },
+    }
+
+    function lessonUpdates(req: PayloadRequest) {
+      return vi
+        .mocked(req.payload.update)
+        .mock.calls.map(([call]) => call as { collection: string; data: Record<string, unknown> })
+        .filter((call) => call.collection === 'lessons')
+        .map((call) => call.data)
+    }
+
+    it('exports month + week (not the computed weekIndex) and skips unset timing', () => {
+      const file = buildFullLessonExport(timedLesson, exerciseDocs, sections)
+      expect(file.lesson.recommendedTiming).toEqual({ month: '10', week: '2' })
+
+      const untimed = { ...lesson, recommendedTiming: { month: null, week: null, weekIndex: null } }
+      expect(buildFullLessonExport(untimed, exerciseDocs, sections).lesson).not.toHaveProperty(
+        'recommendedTiming',
+      )
+    })
+
+    it('writes the timing onto a new lesson', async () => {
+      const file = JSON.parse(
+        JSON.stringify(buildFullLessonExport(timedLesson, exerciseDocs, sections)),
+      )
+      const { req, createMock } = mockReq()
+
+      const result = await importFullLessonJson(req, { chapterId: 'chapter-1', json: file })
+
+      expect(result).toMatchObject({ success: true })
+      const [lessonData] = createdData(createMock, 'lessons')
+      expect(lessonData.recommendedTiming).toEqual({ month: '10', week: '2' })
+    })
+
+    it('on append, fills a lesson without timing but never overwrites one', async () => {
+      const file = JSON.parse(
+        JSON.stringify(buildFullLessonExport(timedLesson, exerciseDocs, sections)),
+      )
+
+      const blank = mockReq()
+      vi.mocked(blank.req.payload.findByID).mockResolvedValue({ id: 'L-1', title: 'קיים' } as never)
+      await importFullLessonJson(blank.req, { targetLessonId: 'L-1', json: file })
+      expect(lessonUpdates(blank.req)).toContainEqual({
+        recommendedTiming: { month: '10', week: '2' },
+      })
+
+      const timed = mockReq()
+      vi.mocked(timed.req.payload.findByID).mockResolvedValue({
+        id: 'L-2',
+        title: 'קיים',
+        recommendedTiming: { month: '3', week: '1', weekIndex: 25 },
+      } as never)
+      await importFullLessonJson(timed.req, { targetLessonId: 'L-2', json: file })
+      expect(lessonUpdates(timed.req).some((data) => 'recommendedTiming' in data)).toBe(false)
+    })
+
+    it('rejects a half-set timing and writes nothing', async () => {
+      const file = JSON.parse(JSON.stringify(buildFullLessonExport(lesson, exerciseDocs, sections)))
+      file.lesson.recommendedTiming = { month: '10' }
+      const { req, createMock } = mockReq()
+
+      const result = await importFullLessonJson(req, { chapterId: 'chapter-1', json: file })
+
+      expect(result).toMatchObject({ kind: 'validation' })
+      expect(createMock).not.toHaveBeenCalled()
+    })
+  })
 })

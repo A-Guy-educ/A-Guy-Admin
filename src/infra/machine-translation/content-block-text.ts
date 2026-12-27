@@ -84,8 +84,18 @@ function questionBody(visit: TextVisitor): ValueMapper {
   return pipe(
     // true/false labels
     field('options', each(field('label', rich))),
-    // mcq options + free-response accepted answers (also geometry/axis answers)
-    field('answer', pipe(field('options', contentOptions), field('acceptedAnswers', each(text)))),
+    // mcq options + free-response accepted answers and blanks (also geometry/axis answers)
+    field(
+      'answer',
+      pipe(
+        field('options', contentOptions),
+        field('acceptedAnswers', each(text)),
+        field(
+          'blanks',
+          each(pipe(field('acceptedAnswers', each(text)), field('choices', each(text)))),
+        ),
+      ),
+    ),
     field('leftColumn', contentOptions),
     field('rightColumn', contentOptions),
     field(

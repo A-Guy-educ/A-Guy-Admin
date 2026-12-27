@@ -6,8 +6,10 @@
 
 import type {
   EquationStep,
+  FillBlank,
   LatexBlock,
   QuestionAlgebraBlock,
+  QuestionAxisBlock,
   QuestionEquationBlock,
   QuestionProofBlock,
   QuestionMatchingBlock,
@@ -18,11 +20,18 @@ import type {
   MediaBlock,
 } from '@/server/payload/collections/Exercises/types'
 import type { EquationOperation } from '@/infra/math/equation/equation_types'
+import type { AxisSpecV1 } from '@/infra/contracts/graphics/axis.v1'
+import type { NumberLineSpecV1 } from '@/infra/contracts/graphics/numberLine.v1'
+import type { NumberLineAnswer } from '@/infra/math/numberline/numberline'
+import type { MarkPointsAnswer, PlanePoint } from '@/infra/math/points/points_marking'
+import type { SystemMethod, SystemMove } from '@/infra/math/system/system_types'
 
 export type {
   EquationStep,
+  FillBlank,
   LatexBlock,
   QuestionAlgebraBlock,
+  QuestionAxisBlock,
   QuestionEquationBlock,
   QuestionProofBlock,
   QuestionMatchingBlock,
@@ -39,12 +48,20 @@ export type UserAnswer =
   | { type: 'mcq'; selectedIds: string[] }
   | { type: 'true_false'; value: boolean | null }
   | { type: 'free_response'; value: string }
+  // Fill-in questions record what is in each blank, in order.
+  | { type: 'blanks'; values: string[] }
   | { type: 'table'; cellValues: Record<string, string> }
   | { type: 'matching'; connections: Array<{ leftId: string; rightId: string }> }
   // Dynamic mode records each chosen operation; completedSteps counts them.
   | { type: 'equation'; completedSteps: number; operations?: EquationOperation[] }
   // Algebra techniques record the key of each correct line chosen.
   | { type: 'algebra'; steps: string[] }
+  // Marked points, one slot per target point; null where nothing is marked yet.
+  | { type: 'points'; points: Array<PlanePoint | null> }
+  // A number line: what is in each box (in line order) and where each number was placed.
+  | { type: 'numberLine'; values: string[]; marks: Array<number | null> }
+  // Systems of equations record the method (when the student picks it) and every move.
+  | { type: 'system'; method: SystemMethod | null; moves: SystemMove[] }
   | { type: 'svg'; selectedHotspotIds: string[] }
 
 export interface TableCellResult {
@@ -104,6 +121,7 @@ export interface McqAnswer {
 
 export interface FreeResponseAnswer {
   acceptedAnswers: string[]
+  blanks?: FillBlank[]
 }
 
 /**
@@ -182,6 +200,33 @@ export type QuestionBlock =
   | QuestionEquationBlock
   | QuestionAlgebraBlock
   | QuestionProofBlock
+  | MarkPointsBlock
+  | NumberLineBlock
+
+/** An axis question the student answers by marking points; other axis blocks only draw. */
+export type MarkPointsBlock = QuestionAxisBlock & { axis: AxisSpecV1; answer: MarkPointsAnswer }
+
+/** An axis question on a number line: boxes to fill in and numbers to place. */
+export type NumberLineBlock = QuestionAxisBlock & {
+  axis: NumberLineSpecV1
+  answer: NumberLineAnswer
+}
+
+export function isMarkPointsBlock(block: { type: string }): block is MarkPointsBlock {
+  const answer = (block as { answer?: { kind?: unknown } }).answer
+  return block.type === 'question_axis' && answer?.kind === 'points'
+}
+
+export function isNumberLineBlock(block: { type: string }): block is NumberLineBlock {
+  const { axis, answer } = block as { axis?: { kind?: unknown }; answer?: { kind?: unknown } }
+  return (
+    block.type === 'question_axis' && axis?.kind === 'numberLine' && answer?.kind === 'numberLine'
+  )
+}
+
+/** An axis block the student answers, rather than a picture. */
+export const isAxisQuestion = (block: { type: string }): boolean =>
+  isMarkPointsBlock(block) || isNumberLineBlock(block)
 
 export interface HtmlBlock {
   id: string

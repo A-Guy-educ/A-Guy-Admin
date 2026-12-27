@@ -2,7 +2,9 @@
 
 import {
   ArrowRightLeft,
+  Braces,
   CheckSquare,
+  Crosshair,
   Code,
   Edit3,
   Equal,
@@ -12,9 +14,11 @@ import {
   Image as ImageIcon,
   LayoutGrid,
   LineChart,
+  MoveHorizontal,
   List,
   Sigma,
   Table as TableIcon,
+  TextCursorInput,
   Triangle,
   X,
   Film,
@@ -65,6 +69,12 @@ export const BlockTypeSelector: React.FC<BlockTypeSelectorProps> = ({
       icon: <Edit3 size={20} />,
     },
     {
+      type: 'question_fill_blanks',
+      label: 'Fill in the blanks',
+      description: 'Boxes or dropdowns inside the text, like "Dani has ___ apples"',
+      icon: <TextCursorInput size={20} />,
+    },
+    {
       type: 'question_table',
       label: 'Table Question',
       description: 'Table-based question with fillable cells',
@@ -93,6 +103,12 @@ export const BlockTypeSelector: React.FC<BlockTypeSelectorProps> = ({
       label: 'Equation',
       description: 'Solve an equation step by step, choosing an operation for both sides',
       icon: <Equal size={20} />,
+    },
+    {
+      type: 'question_equation_system',
+      label: 'System of equations',
+      description: 'Two equations in x and y, solved by substitution or elimination',
+      icon: <Braces size={20} />,
     },
     {
       type: 'question_algebra',
@@ -129,6 +145,18 @@ export const BlockTypeSelector: React.FC<BlockTypeSelectorProps> = ({
       label: 'Axis Graph',
       description: 'Coordinate graph with functions',
       icon: <LineChart size={20} />,
+    },
+    {
+      type: 'question_axis_points',
+      label: 'Mark points',
+      description: 'The student marks points on a coordinate plane',
+      icon: <Crosshair size={20} />,
+    },
+    {
+      type: 'question_number_line',
+      label: 'Number line',
+      description: 'Fill in the missing numbers and place numbers on a line',
+      icon: <MoveHorizontal size={20} />,
     },
     {
       type: 'question_multi_axis',

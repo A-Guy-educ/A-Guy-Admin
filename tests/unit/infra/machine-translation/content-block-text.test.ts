@@ -148,6 +148,25 @@ describe('mapBlockText', () => {
     expect(collect(geometry)).toEqual(['text:p'])
   })
 
+  it('leaves a geometry proof untranslated: point names and fact kinds pass through', () => {
+    const proof = {
+      givens: [{ kind: 'midpoint', m: 'M', a: 'B', b: 'C' }],
+      goals: [{ kind: 'angle_measure', angle: ['A', 'M', 'B'], degrees: 40 }],
+      mode: 'easy',
+    }
+    const block = {
+      id: 'g',
+      type: 'question_geometry',
+      prompt: rt('הוכיחו'),
+      geometry: { elements: { points: [{ name: 'A' }, { name: 'B' }, { name: 'M' }] }, proof },
+    }
+
+    expect(collect(block)).toEqual(['text:הוכיחו'])
+    const result = upper(block) as { prompt: { value: string }; geometry: { proof: unknown } }
+    expect(result.prompt.value).toBe('T(הוכיחו)')
+    expect(result.geometry.proof).toEqual(proof)
+  })
+
   it('does not add keys that were absent', () => {
     const block = { id: 'f', type: 'question_free_response', prompt: rt('p'), answer: {} }
     const result = upper(block) as Record<string, unknown>

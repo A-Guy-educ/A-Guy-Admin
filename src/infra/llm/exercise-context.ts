@@ -23,6 +23,7 @@ import type {
   SvgBlock,
 } from '@/server/payload/collections/Exercises/types'
 import { ALGEBRA_TECHNIQUE_NAMES } from '@/infra/math/algebra/algebra_types'
+import { markLabel } from '@/infra/math/points/points_marking'
 
 export interface MediaItem {
   id: string
@@ -166,8 +167,17 @@ function formatMcqBlock(block: QuestionSelectMcqBlock, index: number): string {
 
 function formatFreeResponseBlock(block: QuestionFreeResponseBlock, index: number): string {
   const prompt = truncateText(block.prompt.value, 100)
-  const answerCount = block.answer.acceptedAnswers.length
   const hint = block.hint ? ` | Hint: ${truncateText(block.hint.value, 50)}` : ''
+  const blanks = block.answer.blanks
+  if (blanks) {
+    // The choices are on screen for the student; the answers are not shown.
+    const choices = blanks.flatMap((blank, i) =>
+      blank.choices ? [`(${i + 1}) ${blank.choices.join(' / ')}`] : [],
+    )
+    const choiceText = choices.length ? ` | Choices: ${choices.join('; ')}` : ''
+    return `${index}. [Question: FillInBlanks] ${prompt} | Blanks: ${blanks.length}${choiceText}${hint}`
+  }
+  const answerCount = block.answer.acceptedAnswers.length
   return `${index}. [Question: FreeResponse] ${prompt} | Accepted: ${answerCount} answer(s)${hint}`
 }
 
@@ -197,6 +207,10 @@ function formatEquationBlock(block: QuestionEquationBlock, index: number): strin
   const prompt = truncateText(block.prompt.value, 80)
   const equation = `${block.equation.left} = ${block.equation.right}`
   const hint = block.hint ? ` | Hint: ${truncateText(block.hint.value, 50)}` : ''
+  if (block.mode === 'system') {
+    const method = block.systemMethod ?? 'student picks the method'
+    return `${index}. [Question: System of equations] ${prompt} | ${block.source}; ${block.secondSource} | ${method}${hint}`
+  }
   const steps = block.mode === 'dynamic' ? 'dynamic steps' : `${block.steps.length} steps`
   return `${index}. [Question: Equation] ${prompt} | ${equation} | ${steps}${hint}`
 }
@@ -230,6 +244,19 @@ function formatGeometryBlock(block: QuestionGeometryBlock, index: number): strin
 function formatAxisBlock(block: QuestionAxisBlock, index: number): string {
   const prompt = truncateText(block.prompt.value, 100)
   const hint = block.hint ? ` | Hint: ${truncateText(block.hint.value, 50)}` : ''
+  if (block.axis.kind === 'numberLine') {
+    // The line's ends and the task, without the step: that would give the boxes away.
+    const answer = block.answer?.kind === 'numberLine' ? block.answer : null
+    const task = answer
+      ? ` | Boxes to fill: ${answer.blanks.length} | Numbers to place: ${answer.marks.join(', ') || 'none'}`
+      : ''
+    return `${index}. [Question: Number line] ${prompt} | From ${block.axis.min} to ${block.axis.max}${task}${hint}`
+  }
+  if (block.answer?.kind === 'points') {
+    // The names only: the coordinates are the answer.
+    const names = block.answer.points.map((point, i) => markLabel(point, i)).join(', ')
+    return `${index}. [Question: Mark points on axes] ${prompt} | Points to mark: ${names}${hint}`
+  }
   return `${index}. [Question: Axis] ${prompt}${hint}`
 }
 

@@ -2,6 +2,7 @@
  * Proof Question Component
  * Renders a claim/reason proof table where blank cells are option dropdowns.
  * Per-cell feedback is managed internally; overall result flows to parent via callback.
+ * A geometry drawing is linked to the table: see useProofLinks.
  */
 
 'use client'
@@ -9,7 +10,9 @@
 import React, { useState, useCallback, useMemo } from 'react'
 import type { QuestionProofBlock, UserAnswer, RichTextBlock, TableCellResult } from '../../types'
 import { RichTextRenderer } from '../../blocks/RichTextRenderer'
+import { GeometryRenderer } from '../../blocks/GeometryRenderer'
 import { ProofTable } from './ProofTable'
+import { useProofLinks } from './useProofLinks'
 import { validateTableAnswers } from '../../utils/tableValidation'
 import { Button } from '@/ui/shared/components/button'
 import { cn } from '@/infra/utils/ui'
@@ -37,6 +40,9 @@ export function ProofQuestion({
   const [cellResults, setCellResults] = useState<TableCellResult[]>([])
   const EMPTY_CELLS: Record<string, string> = useMemo(() => ({}), [])
   const cellValues = answer.type === 'table' ? answer.cellValues : EMPTY_CELLS
+  const geometry =
+    question.attachment?.kind === 'geometry' ? question.attachment.geometry : undefined
+  const links = useProofLinks(question.table, cellValues, geometry)
 
   const promptBlock: RichTextBlock = {
     ...question.prompt,
@@ -90,6 +96,20 @@ export function ProofQuestion({
         </div>
       )}
 
+      {geometry && (
+        <figure className="m-0 flex flex-col items-center">
+          <GeometryRenderer
+            blockId={`${question.id}-attachment`}
+            spec={geometry}
+            highlight={links?.highlight}
+            onPick={links?.pick}
+          />
+          <figcaption className="text-body-sm text-muted-foreground">
+            {t('proofLinkHint')}
+          </figcaption>
+        </figure>
+      )}
+
       <ProofTable
         table={question.table}
         cellValues={cellValues}
@@ -97,6 +117,7 @@ export function ProofQuestion({
         cellResults={cellResults}
         disabled={allCorrect}
         placeholders={[t('proofChooseClaim'), t('proofChooseReason')]}
+        links={links}
       />
 
       <div className="flex justify-end">

@@ -16,12 +16,15 @@ import { RichTextRenderer } from '@/ui/shared/exerciserenderer/blocks/RichTextRe
 import { LatexBlockRenderer } from '@/ui/shared/exerciserenderer/blocks/LatexBlockRenderer'
 import { SvgRenderer } from '@/ui/shared/exerciserenderer/blocks/SvgRenderer'
 import { GeometryRenderer } from '@/ui/shared/exerciserenderer/blocks/GeometryRenderer'
+import { GeometryProofSummary } from '@/ui/shared/exerciserenderer/blocks/GeometryRenderer/GeometryProofSummary'
 import { AxisRenderer } from '@/ui/shared/exerciserenderer/blocks/AxisRenderer'
+import { NumberLineView } from '@/ui/shared/exerciserenderer/blocks/NumberLineRenderer'
 import { MultiAxisRenderer } from '@/ui/shared/exerciserenderer/blocks/MultiAxisRenderer'
 import { HtmlBlockRenderer } from '@/ui/shared/exerciserenderer/blocks/HtmlBlockRenderer'
 import { GraphWithPrompt } from '@/ui/shared/exerciserenderer/blocks/GraphWithPrompt'
 import type { ContentBlock, InlineRichText } from '@/server/payload/collections/Exercises/types'
 import type { GeometrySpecV1, AxisSpecV1 } from '@/infra/contracts'
+import type { NumberLineSpecV1 } from '@/infra/contracts/graphics/numberLine.v1'
 import type { DisplaySize } from '@/ui/shared/exerciserenderer/blocks/AxisRenderer'
 
 interface AdminBlockRendererProps {
@@ -105,6 +108,7 @@ function BlockItem({ block }: { block: ContentBlock }) {
           spec={geometryBlock.geometry as GeometrySpecV1}
           displaySize={geometryBlock.displaySize}
         />
+        <GeometryProofSummary proof={geometryBlock.geometry?.proof} />
       </GraphWithPrompt>
     )
   }
@@ -112,8 +116,19 @@ function BlockItem({ block }: { block: ContentBlock }) {
   // Axis question — wrap in GraphWithPrompt
   if (block.type === 'question_axis') {
     const axisBlock = block as ContentBlock & {
-      axis?: AxisSpecV1
+      axis?: AxisSpecV1 | NumberLineSpecV1
       displaySize?: DisplaySize
+    }
+    if (axisBlock.axis?.kind === 'numberLine') {
+      return (
+        <GraphWithPrompt
+          blockId={b.id}
+          layout="textAbove"
+          prompt={b.prompt as InlineRichText | undefined}
+        >
+          <NumberLineView spec={axisBlock.axis} />
+        </GraphWithPrompt>
+      )
     }
     return (
       <GraphWithPrompt

@@ -1,7 +1,7 @@
 import React from 'react'
 import { cn } from '@/infra/utils/ui'
-import { equationLatex, operationLatex } from '@/infra/math/equation/equation_latex'
-import type { EquationOperation, EquationState } from '@/infra/math/equation/equation_types'
+import { equationLatexWith, operationLatex } from '@/infra/math/equation/equation_latex'
+import type { EquationOperation, EquationState, Letter } from '@/infra/math/equation/equation_types'
 import { MathMarkdown } from '@/ui/shared/primitives/MathMarkdown'
 import { REWRITE_LABEL_KEYS } from './equationLabels'
 
@@ -57,19 +57,21 @@ interface StateRowProps {
   state: EquationState
   move?: React.ReactNode
   className?: string
+  /** The unknown's letter, y in the second part of a system. */
+  letter?: Letter
   t: (key: string) => string
 }
 
 /** A line of the notebook: one equation, or alternatives joined by "or". */
-export function StateRow({ state, move, className, t }: StateRowProps) {
+export function StateRow({ state, move, className, letter, t }: StateRowProps) {
   if (state.length === 1) {
-    const { left, right } = equationLatex(state[0])
+    const { left, right } = equationLatexWith(state[0], { letter })
     return <NotebookRow left={math(left)} right={math(right)} move={move} className={className} />
   }
   const joined = (
     <div className="flex flex-wrap items-center justify-center gap-x-content-gap-sm gap-y-1 text-heading-lg">
       {state.map((eq, index) => {
-        const { left, right } = equationLatex(eq)
+        const { left, right } = equationLatexWith(eq, { letter })
         return (
           <React.Fragment key={index}>
             {index > 0 && (
@@ -89,12 +91,14 @@ export function StateRow({ state, move, className, t }: StateRowProps) {
 /** The move in red in the row's last column: math for both-sides moves, text for rewrites. */
 export function MoveCell({
   operation,
+  letter,
   t,
 }: {
   operation: EquationOperation
+  letter?: Letter
   t: (key: string) => string
 }) {
-  const label = operationLatex(operation)
+  const label = operationLatex(operation, letter)
   const rewriteKey = REWRITE_LABEL_KEYS[operation.kind]
   return (
     <div className="flex min-h-8 items-center justify-center rounded-lg border border-destructive/20 bg-destructive/5 px-1 font-semibold text-destructive">

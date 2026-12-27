@@ -83,6 +83,7 @@ export async function importFullLessonJson(
       lessonTitle: parsed.data.lesson.title,
       lessonType: input.lessonType ?? parsed.data.lesson.type,
       lessonDetails: pickLessonDetails(parsed.data.lesson),
+      recommendedTiming: parsed.data.lesson.recommendedTiming ?? undefined,
       lessonBlocks,
     },
     prepared,

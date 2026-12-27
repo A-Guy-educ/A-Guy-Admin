@@ -455,6 +455,8 @@ function serializeAxis(
   renderFailures: Array<{ blockIndex: number; blockType: string; issues: string[] }>,
 ): number {
   if (!axis) return 0
+  // Number lines have no export drawing; the block's prompt still goes out.
+  if ((axis as { kind?: unknown }).kind === 'numberLine') return 0
   const parsed = AxisSpecV1Schema.safeParse(axis)
   if (!parsed.success) {
     renderFailures.push({

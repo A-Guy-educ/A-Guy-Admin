@@ -2,11 +2,16 @@
  * Split typed math into tokens. Understands MathLive LaTeX commands and the
  * plain-text spellings of the same symbols.
  */
+import type { Unknowns } from './equation_types'
+
 export class EquationParseError extends Error {}
 
 export type Token =
   | { t: 'num'; text: string }
+  // The unknown; with two unknowns, x
   | { t: 'x' }
+  // y, with two unknowns
+  | { t: 'y' }
   | { t: 'op'; v: '+' | '-' | '*' | '/' | '^' | '=' }
   | { t: 'open' }
   | { t: 'close' }
@@ -43,7 +48,21 @@ const COMMANDS: Record<string, Token | null> = {
   sqrt: { t: 'sqrt' },
 }
 
-export function tokenize(source: string): Token[] {
+const LETTER_TOKENS: Record<Unknowns, Record<string, Token>> = {
+  x: { x: { t: 'x' } },
+  y: { y: { t: 'x' } },
+  xy: { x: { t: 'x' }, y: { t: 'y' } },
+}
+
+const UNKNOWNS_HELP: Record<Unknowns, string> = {
+  x: 'use x as the unknown',
+  y: 'use y as the unknown',
+  xy: 'use x and y as the unknowns',
+}
+
+/** Tokens of typed math; `unknowns` says which letters it may use. */
+export function tokenize(source: string, unknowns: Unknowns = 'x'): Token[] {
+  const letters = LETTER_TOKENS[unknowns]
   const tokens: Token[] = []
   let i = 0
   while (i < source.length) {
@@ -61,8 +80,8 @@ export function tokenize(source: string): Token[] {
       if ((text.match(/\./g) ?? []).length > 1) throw new EquationParseError(`Bad number ${text}`)
       tokens.push({ t: 'num', text })
       i += text.length
-    } else if (c === 'x' || c === 'X') {
-      tokens.push({ t: 'x' })
+    } else if (c.toLowerCase() in letters) {
+      tokens.push(letters[c.toLowerCase()])
       i++
     } else if (source.startsWith('sqrt', i) || c === '√') {
       tokens.push({ t: 'sqrt' })
@@ -77,7 +96,7 @@ export function tokenize(source: string): Token[] {
       tokens.push({ t: 'close' })
       i++
     } else {
-      throw new EquationParseError(`Unexpected "${c}" (use x as the unknown)`)
+      throw new EquationParseError(`Unexpected "${c}" (${UNKNOWNS_HELP[unknowns]})`)
     }
   }
   return tokens

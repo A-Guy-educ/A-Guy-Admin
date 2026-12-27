@@ -2,7 +2,7 @@ import React from 'react'
 import { cn } from '@/infra/utils/ui'
 import type { IndependenceLevel } from '@/infra/math/equation/equation_independence'
 import type { EquationOperation } from '@/infra/math/equation/equation_types'
-import { HintLink } from './HintLink'
+import { HintLink } from '../shared/HintLink'
 import { NAMED_MOVES, REWRITE_LABEL_KEYS, TYPE_PROMPT_KEYS } from './equationLabels'
 
 interface EquationTypingControlsProps {

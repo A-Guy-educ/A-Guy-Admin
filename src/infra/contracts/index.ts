@@ -34,6 +34,12 @@ export { AxisSpecV1Schema, type AxisSpecV1 } from './graphics/axis.v1'
 
 // Graphics - Geometry
 export { GeometrySpecV1Schema, type GeometrySpecV1 } from './graphics/geometry.v1'
+export {
+  GeometryProofSchema,
+  GeometryProofFactSchema,
+  type GeometryProofV1,
+  type GeometryProofFact,
+} from './graphics/geometry-proof.v1'
 
 // Exercise - Content (Strict: content.blocks only)
 export {

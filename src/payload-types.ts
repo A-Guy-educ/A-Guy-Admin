@@ -2045,6 +2045,17 @@ export interface Lesson {
    */
   order: number;
   /**
+   * When in the school year this lesson is usually taught. Year-agnostic: month + week of month.
+   */
+  recommendedTiming?: {
+    month?: ('9' | '10' | '11' | '12' | '1' | '2' | '3' | '4' | '5' | '6') | null;
+    week?: ('1' | '2' | '3' | '4') | null;
+    /**
+     * Auto-computed week of the school year: 1 (September, week 1) to 40 (June, week 4). For sorting / filtering.
+     */
+    weekIndex?: number | null;
+  };
+  /**
    * Lessons students should complete before this lesson
    */
   prerequisites?: (string | Lesson)[] | null;
@@ -3411,7 +3422,7 @@ export interface UserLearningState {
    * The student this state belongs to
    */
   user: string | User;
-  kind: 'exercise' | 'lesson-chat' | 'exam-dates';
+  kind: 'exercise' | 'lesson-chat' | 'exam-dates' | 'learning-mode';
   /**
    * Exercise id, `review-<exerciseId>`, lesson id, or (exam-dates) course id / `default-course`
    */
@@ -3470,6 +3481,10 @@ export interface UserStat {
    * Independence level in dynamic equations (1 choose a move … 4 write it all), kept by the student app
    */
   equationIndependenceLevel?: number | null;
+  /**
+   * Independence level in algebra techniques (1 choose … 3 write the line), kept by the student app
+   */
+  algebraIndependenceLevel?: number | null;
   /**
    * Recent user activity timeline (max 50 entries)
    */
@@ -4794,6 +4809,13 @@ export interface LessonsSelect<T extends boolean = true> {
   commonMistakes?: T;
   additionalNotes?: T;
   order?: T;
+  recommendedTiming?:
+    | T
+    | {
+        month?: T;
+        week?: T;
+        weekIndex?: T;
+      };
   prerequisites?: T;
   nextLessons?: T;
   promptOverride?: T;
@@ -5396,6 +5418,7 @@ export interface UserStatsSelect<T extends boolean = true> {
   lastHeartbeatAt?: T;
   returnCount?: T;
   equationIndependenceLevel?: T;
+  algebraIndependenceLevel?: T;
   activityLog?:
     | T
     | {

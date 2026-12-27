@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type {
+  PlaneAxisBlock,
   QuestionAxisBlock,
   QuestionSelectMcqBlock,
 } from '@/server/payload/collections/Exercises/types'
@@ -81,7 +82,7 @@ describe('sketch blocks with text round-trip', () => {
     expect(text).toContain('* טקסט שרטוט: נתון משולש ABC')
 
     expect(converted.sharedBlocks).toHaveLength(1)
-    const axis = converted.sharedBlocks[0] as QuestionAxisBlock
+    const axis = converted.sharedBlocks[0] as PlaneAxisBlock
     expect(axis.type).toBe('question_axis')
     expect(axis.prompt.value).toBe(expectedText)
     expect(axis.axis.elements.lineBetweenPoints).toHaveLength(1)

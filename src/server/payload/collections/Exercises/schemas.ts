@@ -7,12 +7,20 @@ export type ContentData = import('./types').ContentData
 
 // Import graphics contracts for Geometry and Axis schemas
 import { AxisSpecV1Schema } from '@/infra/contracts/graphics/axis.v1'
+import { AxisBlockSpecSchema } from '@/infra/contracts/graphics/numberLine.v1'
 import { GeometrySpecV1Schema } from '@/infra/contracts/graphics/geometry.v1'
 import { GuidedExplanationV1Schema } from '@/infra/contracts/guided-explanation/v1'
 import { analyzeAlgebra } from '@/infra/math/algebra/algebra_analysis'
 import { ALGEBRA_TECHNIQUES } from '@/infra/math/algebra/algebra_types'
+import { parseBlankPrompt } from '@/infra/math/blanks/blanks_prompt'
 import { analyzeEquation } from '@/infra/math/equation/equation_analysis'
 import { equationSourceOf } from '@/infra/math/equation/equation_source'
+import { numberLineProblem } from '@/infra/math/numberline/numberline'
+import { markPointsProblem } from '@/infra/math/points/points_marking'
+import { resolveViewport } from '@/infra/utils/graphics/viewport-utils'
+import { analyzeSystem } from '@/infra/math/system/system_analysis'
+import { systemSourcesOf } from '@/infra/math/system/system_source'
+import { SYSTEM_METHODS } from '@/infra/math/system/system_types'
 
 // ---------------------------------
 // Zod: Inline Rich Text (NO id)
@@ -83,9 +91,35 @@ export const McqAnswerSchema = z
     }
   })
 
+// A choice blank lists 2–4 choices; its one accepted answer is the right choice.
+const BLANK_MAX_CHOICES = 4
+const BLANK_MAX_COUNT = 12
+
+export const FillBlankSchema = z
+  .object({
+    acceptedAnswers: z.array(z.string().trim().min(1)).min(1),
+    choices: z.array(z.string().trim().min(1)).min(2).max(BLANK_MAX_CHOICES).optional(),
+  })
+  .strict()
+  .superRefine((blank, ctx) => {
+    if (!blank.choices) return
+    if (new Set(blank.choices).size !== blank.choices.length) {
+      ctx.addIssue({ code: 'custom', message: 'Choices must differ', path: ['choices'] })
+    }
+    const [right, ...more] = blank.acceptedAnswers
+    if (more.length || !blank.choices.includes(right)) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Mark exactly one choice as right',
+        path: ['acceptedAnswers'],
+      })
+    }
+  })
+
 export const FreeResponseAnswerSchema = z
   .object({
     acceptedAnswers: z.array(z.string().min(1)).min(1),
+    blanks: z.array(FillBlankSchema).min(1).max(BLANK_MAX_COUNT).optional(),
   })
   .strict()
 
@@ -167,6 +201,26 @@ export const QuestionFreeResponseBlockSchema = z
     attachment: AttachmentLazySchema.optional(),
   })
   .strict()
+  .superRefine((block, ctx) => {
+    const blanks = block.answer.blanks
+    if (!blanks) return
+    const { parts, nested } = parseBlankPrompt(block.prompt.value)
+    const count = parts.filter((part) => part.kind === 'blank').length
+    if (count !== blanks.length) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `The prompt has ${count} blank(s) (___) but ${blanks.length} answer(s)`,
+        path: ['answer', 'blanks'],
+      })
+    }
+    for (const index of nested) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `Blank ${index + 1} is inside { } in a formula; move it out of the fraction or root`,
+        path: ['prompt'],
+      })
+    }
+  })
 
 // ---------------------------------
 // Zod: Latex Block
@@ -390,11 +444,13 @@ export const QuestionEquationBlockSchema = z
     id: z.string().min(1),
     type: z.literal('question_equation'),
     prompt: InlineRichTextSchema,
-    mode: z.enum(['steps', 'dynamic']).optional(),
+    mode: z.enum(['steps', 'dynamic', 'system']).optional(),
     equation: EquationSidesSchema,
     steps: z.array(EquationStepSchema),
     source: z.string().trim().min(1).max(300).optional(),
     linear: LinearEquationSchema.optional(),
+    secondSource: z.string().trim().min(1).max(300).optional(),
+    systemMethod: z.enum(SYSTEM_METHODS).optional(),
     startLevel: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
     optionCount: z.union([z.literal(2), z.literal(3)]).optional(),
     autoLevel: z.boolean().optional(),
@@ -405,6 +461,18 @@ export const QuestionEquationBlockSchema = z
   })
   .strict()
   .superRefine((block, ctx) => {
+    if (block.mode === 'system') {
+      const sources = systemSourcesOf(block)
+      const analysis = sources ? analyzeSystem(sources, block.systemMethod ?? null) : null
+      if (!analysis?.ok) {
+        ctx.addIssue({
+          code: 'custom',
+          message: analysis ? analysis.error : 'Type both equations',
+          path: [sources || !block.source?.trim() ? 'source' : 'secondSource'],
+        })
+      }
+      return
+    }
     if (block.mode !== 'dynamic') {
       if (block.steps.length === 0) {
         ctx.addIssue({ code: 'custom', message: 'Add at least one step', path: ['steps'] })
@@ -432,6 +500,9 @@ export const QuestionAlgebraBlockSchema = z
     prompt: InlineRichTextSchema,
     technique: z.enum(ALGEBRA_TECHNIQUES),
     source: z.string().trim().min(1).max(300),
+    startLevel: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
+    optionCount: z.union([z.literal(2), z.literal(3)]).optional(),
+    autoLevel: z.boolean().optional(),
     hint: InlineRichTextSchema.optional(),
     solution: InlineRichTextSchema.optional(),
     fullSolution: InlineRichTextSchema.optional(),
@@ -624,6 +695,35 @@ const QuestionAnswerSchema = z.discriminatedUnion('kind', [
 ])
 
 // ---------------------------------
+// Zod: Axis Answer Schema (the generic answers, or points the student marks)
+// ---------------------------------
+const MarkPointSchema = z
+  .object({
+    x: z.number(),
+    y: z.number(),
+    label: z.string().trim().min(1).max(3).optional(),
+  })
+  .strict()
+
+const AxisAnswerSchema = z.discriminatedUnion('kind', [
+  ...QuestionAnswerSchema.options,
+  z
+    .object({
+      kind: z.literal('points'),
+      points: z.array(MarkPointSchema),
+      snap: z.number().positive().optional(),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal('numberLine'),
+      blanks: z.array(z.string().max(20)),
+      marks: z.array(z.string().max(20)),
+    })
+    .strict(),
+])
+
+// ---------------------------------
 // Zod: Graph Layout Enum
 // ---------------------------------
 const GraphLayoutSchema = z
@@ -667,14 +767,33 @@ export const QuestionAxisBlockSchema = z
     type: z.literal('question_axis'),
     prompt: InlineRichTextSchema,
     layout: GraphLayoutSchema,
-    axis: AxisSpecV1Schema,
+    axis: AxisBlockSpecSchema,
     displaySize: DisplaySizeSchema,
-    answer: QuestionAnswerSchema.optional(),
+    answer: AxisAnswerSchema.optional(),
     hint: InlineRichTextSchema.optional(),
     solution: InlineRichTextSchema.optional(),
     fullSolution: InlineRichTextSchema.optional(),
   })
   .strict()
+  .superRefine((block, ctx) => {
+    const { axis, answer } = block
+    if (axis.kind === 'numberLine') {
+      if (answer?.kind === 'points') {
+        ctx.addIssue({ code: 'custom', message: 'Points are marked on a plane', path: ['answer'] })
+        return
+      }
+      const problem = numberLineProblem(axis, answer?.kind === 'numberLine' ? answer : undefined)
+      if (problem) ctx.addIssue({ code: 'custom', message: problem, path: ['axis'] })
+      return
+    }
+    if (answer?.kind === 'numberLine') {
+      ctx.addIssue({ code: 'custom', message: 'This answer needs a number line', path: ['answer'] })
+      return
+    }
+    if (answer?.kind !== 'points') return
+    const problem = markPointsProblem(answer, resolveViewport(axis))
+    if (problem) ctx.addIssue({ code: 'custom', message: problem, path: ['answer'] })
+  })
 
 // ---------------------------------
 // Zod: Question Attachment Schema

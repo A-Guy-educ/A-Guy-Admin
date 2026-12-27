@@ -4,6 +4,7 @@ import React from 'react'
 import { ALGEBRA_TECHNIQUE_NAMES, type AlgebraTechnique } from '@/infra/math/algebra/algebra_types'
 import type { QuestionAlgebraBlock } from '@/server/payload/collections/Exercises/types'
 import { AlgebraSourceField } from '../components/algebra/AlgebraSourceField'
+import { IndependenceFields } from '../components/IndependenceFields'
 import { InlineRichTextEditor } from './InlineRichTextEditor'
 import { HintSolutionPanel } from './HintSolutionPanel'
 import { NotebookToggle } from './NotebookToggle'
@@ -29,6 +30,17 @@ const TECHNIQUES: Array<{ value: AlgebraTechnique; help: string; example: string
     help: 'Take out common factors above and below, then cancel.',
     example: '\\frac{2x + 4}{3x + 6}',
   },
+  {
+    value: 'order',
+    help: 'Compute one operation at a time: brackets, powers, × and ÷, then + and −.',
+    example: '3 + 4 \\times 2 - 5',
+  },
+]
+
+const ALGEBRA_LEVELS = [
+  { level: 1 as const, name: 'Choose the next step' },
+  { level: 2 as const, name: 'Complete the blank in the next line' },
+  { level: 3 as const, name: 'Write the whole next line' },
 ]
 
 /** Switching technique swaps an untouched example for the new technique's one. */
@@ -75,6 +87,11 @@ export const AlgebraEditor: React.FC<AlgebraEditorProps> = ({ block, onChange })
         technique={block.technique}
         onChange={(source) => onChange({ ...block, source })}
       />
+    </div>
+
+    <div className="question-editor-section">
+      <label className="question-editor-label">Independence</label>
+      <IndependenceFields block={block} levels={ALGEBRA_LEVELS} onChange={onChange} />
     </div>
 
     <div className="question-editor-section">

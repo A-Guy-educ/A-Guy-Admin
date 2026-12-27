@@ -25,6 +25,7 @@ import { LLMProviderType } from '../providers/types'
 import { logger } from '@/infra/utils/logger'
 import { VariationGenerationError } from '../errors'
 import { ContentSchema } from '@/server/payload/collections/Exercises/schemas'
+import { carryGeometryProofs } from '@/server/services/lesson-duplication/geometry-proof-carry'
 import { SolutionDerivationOutputSchema } from '../schemas/lesson-duplication-output'
 
 /**
@@ -339,8 +340,11 @@ export async function generateVariation(
     throw new VariationGenerationError(exerciseId, 'Unexpected: pass 2 produced no output')
   }
 
-  // Merge: pass-1 blocks (question/hint) + pass-2 solution fields
-  const mergedBlocks = mergePassOutputs(pass1Output, pass2Patch)
+  // Merge: pass-1 blocks (question/hint) + pass-2 solution fields. A geometry
+  // proof the model dropped goes back on its drawing, so a proof question
+  // doesn't quietly turn into a picture.
+  const sourceBlocks = (exercise.content as { blocks?: unknown[] } | null)?.blocks ?? []
+  const mergedBlocks = carryGeometryProofs(sourceBlocks, mergePassOutputs(pass1Output, pass2Patch))
 
   // Sanitize AI output before we hand it to payload.create. Catches the
   // common "Gemini hallucinated a field" class of bug (e.g. `answer.kind` on a
@@ -393,12 +397,13 @@ function sanitizeAiBlocks(blocks: unknown[]): unknown[] {
   //
   // Targeted strip: question_geometry / question_axis carry a discriminated
   // union answer keyed on `kind` (one of: numeric, mcq, free_response, point,
-  // function). Gemini sometimes emits a different value (e.g. "freeResponse"
+  // function; an axis question may also have points to mark or a number line). Gemini sometimes emits a different value (e.g. "freeResponse"
   // camelCase, or a typo) which fails the strict discriminator with
   // "Invalid input" at `answer.kind`. The whole answer is optional on these
   // blocks, so dropping it lets the exercise save (admin reviews the missing
   // answer rather than losing the whole block).
   const ALLOWED_KINDS = new Set(['numeric', 'mcq', 'free_response', 'point', 'function'])
+  const AXIS_KINDS = new Set([...ALLOWED_KINDS, 'points', 'numberLine'])
   for (const block of envelope.blocks as Array<Record<string, unknown>>) {
     if (!block || typeof block !== 'object') continue
     if (block.type === 'question_free_response') {
@@ -413,7 +418,8 @@ function sanitizeAiBlocks(blocks: unknown[]): unknown[] {
       const ans = block.answer as Record<string, unknown> | undefined
       if (ans && typeof ans === 'object') {
         const kind = ans.kind
-        if (typeof kind !== 'string' || !ALLOWED_KINDS.has(kind)) {
+        const allowed = block.type === 'question_axis' ? AXIS_KINDS : ALLOWED_KINDS
+        if (typeof kind !== 'string' || !allowed.has(kind)) {
           delete block.answer
         }
       }

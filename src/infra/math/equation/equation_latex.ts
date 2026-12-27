@@ -3,12 +3,22 @@
  */
 import { abs, fractionLatex, isOne, type Fraction } from './equation_fraction'
 import { fromMonomial } from './equation_terms'
-import { num, type Equation, type EquationOperation, type Expr } from './equation_types'
+import {
+  num,
+  type Equation,
+  type EquationOperation,
+  type Expr,
+  type Letter,
+} from './equation_types'
 
-interface RenderContext {
-  /** Render x as this value in brackets, for the substitution check. */
-  substitute?: Fraction
+export interface LatexOptions {
+  /** Render each unknown as its value in brackets, for the substitution check. */
+  values?: Partial<Record<Letter, Fraction>>
+  /** The letter of an unmarked unknown (x unless the one unknown is y). */
+  letter?: Letter
 }
+
+type RenderContext = LatexOptions
 
 /** Leading minus of a term, so sums print `a − b` instead of `a + −b`. */
 function splitSign(e: Expr): { negative: boolean; magnitude: Expr } {
@@ -35,14 +45,16 @@ function wrapped(e: Expr, ctx: RenderContext, when: (e: Expr) => boolean): strin
   return when(e) ? `\\left(${body}\\right)` : body
 }
 
+const isNegativeNumber = (e: Expr) => e.type === 'num' && e.value.n < 0
+
 const needsBracketsInProduct = (e: Expr) =>
-  e.type === 'sum' || e.type === 'neg' || (e.type === 'num' && e.value.n < 0)
+  e.type === 'sum' || e.type === 'neg' || isNegativeNumber(e)
 
 function renderProduct(factors: Expr[], ctx: RenderContext): string {
   const [first, second] = factors
   // c·x with a fractional c reads as \frac{x}{2} or \frac{3x}{4}.
   if (
-    !ctx.substitute &&
+    !ctx.values &&
     factors.length === 2 &&
     first.type === 'num' &&
     first.value.d > 1 &&
@@ -60,7 +72,7 @@ function renderProduct(factors: Expr[], ctx: RenderContext): string {
         ctx,
         (f) => f.type === 'sum' || (index > 0 && needsBracketsInProduct(f)),
       )
-      const explicit = factor.type === 'num' || (ctx.substitute && factor.type === 'var')
+      const explicit = factor.type === 'num' || (ctx.values && factor.type === 'var')
       return index === 0 ? body : `${explicit ? ' \\cdot ' : ''}${body}`
     })
     .join('')
@@ -70,10 +82,13 @@ function render(e: Expr, ctx: RenderContext): string {
   switch (e.type) {
     case 'num':
       return fractionLatex(e.value)
-    case 'var':
-      return ctx.substitute ? `\\left(${fractionLatex(ctx.substitute)}\\right)` : 'x'
+    case 'var': {
+      const letter = e.letter ?? ctx.letter ?? 'x'
+      const value = ctx.values?.[letter]
+      return value ? `\\left(${fractionLatex(value)}\\right)` : letter
+    }
     case 'neg':
-      return `-${wrapped(e.arg, ctx, (a) => a.type === 'sum' || a.type === 'neg')}`
+      return `-${wrapped(e.arg, ctx, (a) => a.type === 'sum' || a.type === 'neg' || isNegativeNumber(a))}`
     case 'sum':
       return e.terms
         .map((term, index) => {
@@ -94,29 +109,40 @@ function render(e: Expr, ctx: RenderContext): string {
   }
 }
 
-export const exprLatex = (e: Expr, substitute?: Fraction) => render(e, { substitute })
+export const exprLatexWith = (e: Expr, options: LatexOptions): string => render(e, options)
 
-export function equationLatex(eq: Equation, substitute?: Fraction) {
-  return { left: exprLatex(eq.left, substitute), right: exprLatex(eq.right, substitute) }
+export const exprLatex = (e: Expr, substitute?: Fraction) =>
+  render(e, substitute ? { values: { x: substitute } } : {})
+
+export function equationLatexWith(eq: Equation, options: LatexOptions) {
+  return { left: render(eq.left, options), right: render(eq.right, options) }
 }
 
+export const equationLatex = (eq: Equation, substitute?: Fraction) =>
+  equationLatexWith(eq, substitute ? { values: { x: substitute } } : {})
+
 const signed = (value: Fraction, body: string) => `${value.n < 0 ? '-' : '+'}${body}`
+const unknownTerm = (coef: Fraction, power: number, letter: Letter) =>
+  exprLatexWith(fromMonomial({ coef: abs(coef), power }), { letter })
 const bracketNegative = (value: Fraction) =>
   value.n < 0 ? `\\left(${fractionLatex(value)}\\right)` : fractionLatex(value)
 
-/** LaTeX label for a both-sides operation; null for rewrites and splits, which get a caption. */
-export function operationLatex(op: EquationOperation): string | null {
+/**
+ * LaTeX label for a both-sides operation; null for rewrites and splits, which
+ * get a caption. `letter` names the unknown (y in a system's second part).
+ */
+export function operationLatex(op: EquationOperation, letter: Letter = 'x'): string | null {
   switch (op.kind) {
     case 'add_number':
       return signed(op.value, fractionLatex(abs(op.value)))
     case 'add_x':
-      return signed(op.value, exprLatex(fromMonomial({ coef: abs(op.value), power: 1 })))
+      return signed(op.value, unknownTerm(op.value, 1, letter))
     case 'multiply':
       return `\\cdot ${bracketNegative(op.value)}`
     case 'divide':
       return `\\div ${bracketNegative(op.value)}`
     case 'add_x2':
-      return signed(op.value, exprLatex(fromMonomial({ coef: abs(op.value), power: 2 })))
+      return signed(op.value, unknownTerm(op.value, 2, letter))
     case 'collect':
     case 'expand':
     case 'factor':

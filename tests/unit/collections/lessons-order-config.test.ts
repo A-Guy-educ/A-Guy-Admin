@@ -153,6 +153,7 @@ describe('Lessons Collection Config', () => {
         'commonMistakes',
         'additionalNotes',
         'order',
+        'recommendedTiming',
         'prerequisites',
         'nextLessons',
         'promptOverride',

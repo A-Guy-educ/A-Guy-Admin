@@ -13,6 +13,7 @@ import {
 } from '@/infra/math/equation/equation_terms'
 import { num, type Expr } from '@/infra/math/equation/equation_types'
 import { takeOutMistakes } from './algebra_factor'
+import { HOLE_MONO, hole, wholeLine, type Hole } from './algebra_hole'
 import { quadraticMistakes, splitQuadratic } from './algebra_quadratic'
 import {
   bracket,
@@ -175,14 +176,25 @@ const withBracket = (view: FractionView, f: BracketFactoring, inner: Monomial[])
   return fractionExpr({ ...view, [f.name]: next })
 }
 
+/** The rewritten numerator or denominator is the blank: (2x + 4)/6 → □/6. */
+function partHole(view: FractionView, name: PartName, result: Expr): Hole {
+  const blank = fractionExpr({ ...view, [name]: { outer: HOLE_MONO, brackets: [] } })
+  const written = fractionView(result)
+  return written ? hole(exprLatex(blank), partExpr(written[name])) : wholeLine(result)
+}
+
 const factorMoves = (view: FractionView): AlgebraMove[] =>
-  bracketFactorings(view).map((f) => ({
-    result: withBracket(view, f, f.inner),
-    label: {
-      kind: f.name === 'top' ? 'factorNumerator' : 'factorDenominator',
-      factor: exprLatex(fromMonomial(f.factor)),
-    },
-  }))
+  bracketFactorings(view).map((f) => {
+    const result = withBracket(view, f, f.inner)
+    return {
+      result,
+      label: {
+        kind: f.name === 'top' ? 'factorNumerator' : 'factorDenominator',
+        factor: exprLatex(fromMonomial(f.factor)),
+      },
+      hole: partHole(view, f.name, result),
+    }
+  })
 
 /** Bracket j of one part replaced by several: a quadratic split in place. */
 function withBrackets(view: FractionView, name: PartName, j: number, inner: Monomial[][]) {
@@ -196,9 +208,9 @@ const splitMoves = (view: FractionView): AlgebraMove[] =>
   PARTS.flatMap((name) =>
     view[name].brackets.flatMap((b, j): AlgebraMove[] => {
       const split = splitQuadratic(b)
-      return split
-        ? [{ result: withBrackets(view, name, j, split.brackets), label: { kind: split.kind } }]
-        : []
+      if (!split) return []
+      const result = withBrackets(view, name, j, split.brackets)
+      return [{ result, label: { kind: split.kind }, hole: partHole(view, name, result) }]
     }),
   )
 
@@ -290,12 +302,14 @@ export const reduceRule: AlgebraRule = {
     const view = fractionView(e)
     if (!view) return []
     const common = commonOf(view)
-    const cancels = cancelChoices(common).map(
-      (c): AlgebraMove => ({
-        result: fractionExpr(cancel(view, c)),
+    const cancels = cancelChoices(common).map((c): AlgebraMove => {
+      const result = fractionExpr(cancel(view, c))
+      return {
+        result,
         label: { kind: 'cancel', factor: factorLatex(partExpr(c)) },
-      }),
-    )
+        hole: wholeLine(result),
+      }
+    })
     return [...cancels, ...factorMoves(view), ...splitMoves(view)]
   },
 

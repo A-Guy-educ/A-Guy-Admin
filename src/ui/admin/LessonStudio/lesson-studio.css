@@ -568,6 +568,12 @@
   padding: 8px 0;
 }
 
+.studio-doc-proof {
+  margin: 0;
+  font-size: 13px;
+  color: var(--theme-elevation-600);
+}
+
 .studio-doc-svg {
   padding: 8px 0;
   max-width: 100%;

@@ -120,7 +120,8 @@ const QUESTION_BLOCK_TYPES = new Set([
 
 /**
  * Returns true if `block` is a structural disqualifier for purely-algebraic detection.
- * SVG, table, equation, algebra and proof blocks cannot be safely varied by number-swapping alone.
+ * SVG, table, equation, algebra and proof blocks cannot be safely varied by number-swapping alone,
+ * nor can an axis question whose answer (points to mark, numbers to place) repeats the prompt's numbers.
  */
 function isStructuralDisqualifier(block: ContentBlock): boolean {
   return (
@@ -128,7 +129,9 @@ function isStructuralDisqualifier(block: ContentBlock): boolean {
     block.type === 'question_table' ||
     block.type === 'question_equation' ||
     block.type === 'question_algebra' ||
-    block.type === 'question_proof'
+    block.type === 'question_proof' ||
+    (block.type === 'question_axis' &&
+      (block.answer?.kind === 'points' || block.answer?.kind === 'numberLine'))
   )
 }
 

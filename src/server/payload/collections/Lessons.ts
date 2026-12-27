@@ -21,6 +21,7 @@ import { publishedAndActive } from '../access/publishedAndActive'
 import { contentStatusFields } from '../fields/contentStatus'
 import { createdByField } from '../fields/createdBy'
 import { formatSlug, formatSlugAsync } from '../fields/formatSlug'
+import { recommendedTimingField } from '../fields/recommendedTiming'
 import { translatedFromField } from '../fields/translatedFrom'
 import { isContentPromotionImportRequest } from '@/server/services/content-promotion/import-context'
 import { DEFAULT_CONTENT } from './Exercises/defaults'
@@ -429,6 +430,7 @@ export const Lessons: CollectionConfig = {
       'isActive',
       'contentStatus',
       'updatedAt',
+      'recommendedTiming.weekIndex',
     ],
   },
   fields: [
@@ -586,6 +588,7 @@ export const Lessons: CollectionConfig = {
                 description: 'Sort order within the course',
               },
             },
+            recommendedTimingField,
             {
               name: 'prerequisites',
               type: 'relationship',

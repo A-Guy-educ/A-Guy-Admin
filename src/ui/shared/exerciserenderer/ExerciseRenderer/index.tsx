@@ -28,6 +28,8 @@ import type {
   UserAnswer,
   CheckResult,
 } from '../types'
+import { isAxisQuestion, isMarkPointsBlock, isNumberLineBlock } from '../types'
+import type { NumberLineSpecV1 } from '@/infra/contracts/graphics/numberLine.v1'
 import type { GeometrySpecV1, AxisSpecV1 } from '@/infra/contracts'
 import type { DisplaySize } from '../blocks/AxisRenderer'
 import { FadeIn } from '@/ui/shared/components/motion'
@@ -38,18 +40,23 @@ import { HtmlBlockRenderer } from '../blocks/HtmlBlockRenderer'
 import { RichTextRenderer } from '../blocks/RichTextRenderer'
 import { SvgRenderer } from '../blocks/SvgRenderer'
 import { GeometryRenderer } from '../blocks/GeometryRenderer'
+import { GeometryProofSummary } from '../blocks/GeometryRenderer/GeometryProofSummary'
 import { AxisRenderer } from '../blocks/AxisRenderer'
 import { GraphWithPrompt } from '../blocks/GraphWithPrompt'
 import { LatexBlockRenderer } from '../blocks/LatexBlockRenderer'
 import { MultiAxisRenderer } from '../blocks/MultiAxisRenderer'
 import { TrueFalseQuestion } from '../questions/TrueFalseQuestion'
 import { McqQuestion } from '../questions/McqQuestion'
+import { FillBlanksQuestion } from '../questions/FillBlanksQuestion'
 import { FreeResponseQuestion } from '../questions/FreeResponseQuestion'
 import { TableQuestion } from '../questions/TableQuestion'
 import { MatchingQuestion } from '../questions/MatchingQuestion'
 import { EquationQuestion } from '../questions/EquationQuestion'
 import { AlgebraQuestion } from '../questions/AlgebraQuestion'
 import { ProofQuestion } from '../questions/ProofQuestion'
+import { AxisPointsQuestion } from '../questions/AxisPointsQuestion'
+import { NumberLineQuestion } from '../questions/NumberLineQuestion'
+import { NumberLineView } from '../blocks/NumberLineRenderer'
 import { QuestionCard } from '../components/QuestionCard'
 import { HelpSystem } from '../components/HelpSystem'
 import { useHelpSystem } from '../hooks/useHelpSystem'
@@ -59,6 +66,8 @@ import {
   isAutoGradedAnswer,
   checkSvgAnswer,
   getInitialSvgAnswer,
+  formatMarkedPoints,
+  formatNumberLineAnswer,
   type AnswerErrorMessages,
 } from '../utils/answerChecking'
 import { MediaMapProvider } from '../context/MediaMapContext'
@@ -114,6 +123,9 @@ function formatStudentAnswer(question: QuestionBlock, answer: UserAnswer): strin
   if (answer.type === 'free_response') {
     return answer.value
   }
+  if (answer.type === 'blanks') {
+    return answer.values.map((value, i) => `(${i + 1}) ${value}`).join(', ')
+  }
   if (answer.type === 'table') {
     return Object.entries(answer.cellValues)
       .map(([key, val]) => `[${key}]: ${val}`)
@@ -121,6 +133,12 @@ function formatStudentAnswer(question: QuestionBlock, answer: UserAnswer): strin
   }
   if (answer.type === 'matching') {
     return answer.connections.map((c) => `${c.leftId} → ${c.rightId}`).join(', ')
+  }
+  if (answer.type === 'points' && isMarkPointsBlock(question)) {
+    return formatMarkedPoints(question, answer)
+  }
+  if (answer.type === 'numberLine' && isNumberLineBlock(question)) {
+    return formatNumberLineAnswer(question, answer)
   }
   return ''
 }
@@ -170,7 +188,8 @@ export function ExerciseRenderer({
       block.type === 'question_matching' ||
       block.type === 'question_equation' ||
       block.type === 'question_algebra' ||
-      block.type === 'question_proof',
+      block.type === 'question_proof' ||
+      isAxisQuestion(block),
   ) as QuestionBlock[]
 
   // Help system state (hint/guiding/solution per question)
@@ -483,13 +502,31 @@ export function ExerciseRenderer({
                       spec={geometryBlock.geometry as GeometrySpecV1}
                       displaySize={geometryBlock.displaySize}
                     />
+                    <GeometryProofSummary proof={geometryBlock.geometry?.proof} />
                   </GraphWithPrompt>
                 )
               }
-              if (b.type === ('question_axis' as string)) {
+              // Axis blocks only draw, unless the student answers on them (a question).
+              if (b.type === ('question_axis' as string) && !isAxisQuestion(b)) {
                 const axisBlock = b as ContentBlock & {
-                  axis?: AxisSpecV1
+                  axis?: AxisSpecV1 | NumberLineSpecV1
                   displaySize?: DisplaySize
+                }
+                if (axisBlock.axis?.kind === 'numberLine') {
+                  return (
+                    <GraphWithPrompt
+                      key={b.id}
+                      blockId={b.id}
+                      layout={b.layout === 'textBelow' ? 'textBelow' : 'textAbove'}
+                      prompt={
+                        b.prompt as
+                          | import('@/server/payload/collections/Exercises/types').InlineRichText
+                          | undefined
+                      }
+                    >
+                      <NumberLineView spec={axisBlock.axis} />
+                    </GraphWithPrompt>
+                  )
                 }
                 return (
                   <GraphWithPrompt
@@ -671,7 +708,8 @@ export function ExerciseRenderer({
                 block.type === 'question_matching' ||
                 block.type === 'question_equation' ||
                 block.type === 'question_algebra' ||
-                block.type === 'question_proof'
+                block.type === 'question_proof' ||
+                isAxisQuestion(block)
               ) {
                 questionIndex++
               }
@@ -756,7 +794,17 @@ export function ExerciseRenderer({
                       t={t}
                     />
                   )}
-                  {question.type === 'question_free_response' && (
+                  {question.type === 'question_free_response' && question.answer.blanks && (
+                    <FillBlanksQuestion
+                      question={question}
+                      answer={answer}
+                      onChange={(ans) => handleAnswerChange(question.id, ans)}
+                      disabled={!!disabled}
+                      checkResult={checkResult}
+                      t={t}
+                    />
+                  )}
+                  {question.type === 'question_free_response' && !question.answer.blanks && (
                     <FreeResponseQuestion
                       question={question as QuestionFreeResponseBlock}
                       answer={answer}
@@ -812,6 +860,26 @@ export function ExerciseRenderer({
                       question={question as QuestionAlgebraBlock}
                       answer={answer}
                       onChange={(ans) => handleAnswerChange(question.id, ans)}
+                      t={t}
+                    />
+                  )}
+                  {isNumberLineBlock(question) && (
+                    <NumberLineQuestion
+                      question={question}
+                      answer={answer}
+                      onChange={(ans) => handleAnswerChange(question.id, ans)}
+                      disabled={!!disabled}
+                      checkResult={checkResult}
+                      t={t}
+                    />
+                  )}
+                  {isMarkPointsBlock(question) && (
+                    <AxisPointsQuestion
+                      question={question}
+                      answer={answer}
+                      onChange={(ans) => handleAnswerChange(question.id, ans)}
+                      disabled={!!disabled}
+                      checkResult={checkResult}
                       t={t}
                     />
                   )}

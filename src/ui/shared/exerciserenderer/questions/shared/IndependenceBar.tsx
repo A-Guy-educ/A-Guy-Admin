@@ -1,29 +1,30 @@
 import React from 'react'
 import { cn } from '@/infra/utils/ui'
 import {
-  INDEPENDENCE_LEVELS,
   LEVEL_UP_AFTER,
-  type LevelProgress,
   type IndependenceLevel,
+  type LevelProgress,
 } from '@/infra/math/equation/equation_independence'
-import { LEVEL_KEYS } from './equationLabels'
 
 interface IndependenceBarProps {
   progress: LevelProgress
+  /** The block's levels in order, each with its i18n key. */
+  levels: Array<{ level: IndependenceLevel; key: string }>
   onSelect: (level: IndependenceLevel) => void
   t: (key: string) => string
 }
 
-/** The four levels (the student may pick one) and how close the next level is. */
-export function IndependenceBar({ progress, onSelect, t }: IndependenceBarProps) {
-  const filled = progress.level === 4 ? 1 : Math.min(1, progress.clean / LEVEL_UP_AFTER)
+/** The levels (the student may pick one) and how close the next level is. */
+export function IndependenceBar({ progress, levels, onSelect, t }: IndependenceBarProps) {
+  const top = levels[levels.length - 1]?.level
+  const filled = progress.level === top ? 1 : Math.min(1, progress.clean / LEVEL_UP_AFTER)
   return (
     <div className="flex flex-col gap-1.5">
       <span className="text-body-xs font-semibold text-muted-foreground">
         {t('equationLevelTitle')}
       </span>
-      <div className="grid grid-cols-4 gap-1.5">
-        {INDEPENDENCE_LEVELS.map((level) => {
+      <div className={cn('grid gap-1.5', levels.length === 3 ? 'grid-cols-3' : 'grid-cols-4')}>
+        {levels.map(({ level, key }) => {
           const active = level === progress.level
           return (
             <button
@@ -39,7 +40,7 @@ export function IndependenceBar({ progress, onSelect, t }: IndependenceBarProps)
               )}
             >
               <span className="text-body-md font-bold leading-none">{level}</span>
-              <span className="text-body-xs leading-tight">{t(LEVEL_KEYS[level])}</span>
+              <span className="text-body-xs leading-tight">{t(key)}</span>
             </button>
           )
         })}

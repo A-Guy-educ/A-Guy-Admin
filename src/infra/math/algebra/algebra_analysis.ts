@@ -6,6 +6,7 @@
 import { frac, type Fraction } from '@/infra/math/equation/equation_fraction'
 import { exprLatex } from '@/infra/math/equation/equation_latex'
 import { EquationParseError, parseExpression } from '@/infra/math/equation/equation_parse'
+import { parseArithmetic } from './arithmetic'
 import type { Expr } from '@/infra/math/equation/equation_types'
 import { ALGEBRA_RULES, finalForm, stepsLeft } from './algebra_solver'
 import type { AlgebraTechnique } from './algebra_types'
@@ -19,11 +20,16 @@ const STUCK: Record<AlgebraTechnique, string> = {
   expand: 'The solver cannot open these brackets yet',
   factor: 'The solver cannot factor this one yet',
   reduce: 'This needs a factoring the solver does not know yet (no whole roots)',
+  order: 'This exercise divides by 0 or has a power the solver cannot compute',
 }
 
-function parsed(source: string): Expr | string {
+/** A typed line for the technique: numbers only for the order of operations. */
+export const parseLine = (source: string, technique: AlgebraTechnique): Expr =>
+  technique === 'order' ? parseArithmetic(source) : parseExpression(source)
+
+function parsed(source: string, technique: AlgebraTechnique): Expr | string {
   try {
-    return parseExpression(source)
+    return parseLine(source, technique)
   } catch (error) {
     if (error instanceof EquationParseError) return error.message
     throw error
@@ -31,7 +37,7 @@ function parsed(source: string): Expr | string {
 }
 
 export function analyzeAlgebra(source: string, technique: AlgebraTechnique): AlgebraAnalysis {
-  const expression = parsed(source)
+  const expression = parsed(source, technique)
   if (typeof expression === 'string') return { ok: false, error: expression }
   const problem = ALGEBRA_RULES[technique].check(expression)
   if (problem) return { ok: false, error: problem }
@@ -42,8 +48,11 @@ export function analyzeAlgebra(source: string, technique: AlgebraTechnique): Alg
 }
 
 /** The block's starting expression, or null when its text does not parse. */
-export function algebraExpressionOf(block: { source?: string }): Expr | null {
-  const expression = block.source ? parsed(block.source) : null
+export function algebraExpressionOf(block: {
+  source?: string
+  technique: AlgebraTechnique
+}): Expr | null {
+  const expression = block.source ? parsed(block.source, block.technique) : null
   return typeof expression === 'string' ? null : expression
 }
 

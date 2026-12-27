@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { ColorStringSchema, PositionEnumSchema } from '../primitives'
 import { InteractionToolSchema, EvaluationModeSchema } from './interaction.base'
+import { GeometryProofSchema, geometryProofFactPoints } from './geometry-proof.v1'
 
 /**
  * GeometrySpecV1 - Declarative JSON specification for Euclidean geometry
@@ -209,8 +210,24 @@ export const GeometrySpecV1Schema = z
      */
     interactive: z.boolean().optional(),
     interactionSpec: GeometryInteractionSpecSchema,
+    // Goals (and the givens the drawing can't show) make the drawing a proof.
+    proof: GeometryProofSchema.optional(),
   })
   .strict()
+  .superRefine((spec, ctx) => {
+    if (!spec.proof) return
+    const names = new Set(spec.elements.points.map((p) => p.name))
+    const facts = [...(spec.proof.givens ?? []), ...spec.proof.goals]
+    for (const name of new Set(facts.flatMap(geometryProofFactPoints))) {
+      if (!names.has(name)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['proof'],
+          message: `Proof names point "${name}", which is not in the drawing`,
+        })
+      }
+    }
+  })
 
 /** Inferred TypeScript type */
 export type GeometrySpecV1 = z.infer<typeof GeometrySpecV1Schema>

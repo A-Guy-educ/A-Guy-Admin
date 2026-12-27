@@ -1,6 +1,7 @@
 import React from 'react'
 import { Paperclip } from 'lucide-react'
 import type { QuestionAttachment } from '@/server/payload/collections/Exercises/types'
+import type { GeometryRef } from '@/infra/utils/graphics/geometry-refs'
 import { AxisRenderer } from '@/ui/shared/exerciserenderer/blocks/AxisRenderer'
 import { GeometryRenderer } from '@/ui/shared/exerciserenderer/blocks/GeometryRenderer'
 import { SvgRenderer } from '@/ui/shared/exerciserenderer/blocks/SvgRenderer'
@@ -11,6 +12,13 @@ interface AttachmentDocViewProps {
    *  stable canvas ID even though the attachment itself has no id. */
   hostBlockId: string
   attachment: QuestionAttachment
+  /** A geometry sketch's linked parts (see useProofLinks). */
+  links?: GeometryLinks
+}
+
+interface GeometryLinks {
+  highlight?: readonly GeometryRef[]
+  onPick?: (ref: GeometryRef | null) => void
 }
 
 /**
@@ -23,6 +31,7 @@ interface AttachmentDocViewProps {
 export const AttachmentDocView: React.FC<AttachmentDocViewProps> = ({
   hostBlockId,
   attachment,
+  links,
 }) => {
   return (
     <div className="studio-doc-attachment">
@@ -31,13 +40,17 @@ export const AttachmentDocView: React.FC<AttachmentDocViewProps> = ({
         <span>Attached sketch</span>
       </div>
       <div className="studio-doc-attachment-body">
-        {renderAttachmentBody(hostBlockId, attachment)}
+        {renderAttachmentBody(hostBlockId, attachment, links)}
       </div>
     </div>
   )
 }
 
-function renderAttachmentBody(hostBlockId: string, attachment: QuestionAttachment) {
+function renderAttachmentBody(
+  hostBlockId: string,
+  attachment: QuestionAttachment,
+  links: GeometryLinks | undefined,
+) {
   if (attachment.kind === 'svg') {
     const { svg } = attachment
     if (!svg.value || svg.value.trim() === '') {
@@ -73,6 +86,8 @@ function renderAttachmentBody(hostBlockId: string, attachment: QuestionAttachmen
           blockId={`${hostBlockId}-attachment`}
           spec={attachment.geometry}
           displaySize={attachment.displaySize}
+          highlight={links?.highlight}
+          onPick={links?.onPick}
         />
       </div>
     )
