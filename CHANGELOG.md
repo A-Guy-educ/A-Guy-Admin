@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- chore: Release v0.73.0 ([#869](https://github.com/A-Guy-educ/A-Guy-Admin/pull/869)) — @aguyshayb
 ## [v0.73.0] - 2026-12-27
 
 - feat(lessons): Add recommended timing in the school year ([#868](https://github.com/A-Guy-educ/A-Guy-Admin/pull/868)) — @aguyshayb
