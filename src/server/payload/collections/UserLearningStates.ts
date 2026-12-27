@@ -60,6 +60,8 @@ export const UserLearningStates: CollectionConfig = {
         { label: 'Lesson chat', value: 'lesson-chat' },
         // state: { exams: [{ id, date: 'YYYY-MM-DD', label? }] }
         { label: 'Exam dates', value: 'exam-dates' },
+        // One per school student, key `student`; state: { mode: 'class' | 'solo' }
+        { label: 'Learning mode', value: 'learning-mode' },
       ],
     },
     {

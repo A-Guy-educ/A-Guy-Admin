@@ -3411,7 +3411,7 @@ export interface UserLearningState {
    * The student this state belongs to
    */
   user: string | User;
-  kind: 'exercise' | 'lesson-chat' | 'exam-dates';
+  kind: 'exercise' | 'lesson-chat' | 'exam-dates' | 'learning-mode';
   /**
    * Exercise id, `review-<exerciseId>`, lesson id, or (exam-dates) course id / `default-course`
    */
