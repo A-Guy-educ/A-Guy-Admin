@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- feat(user-learning-states): Add learning-mode kind ([#867](https://github.com/A-Guy-educ/A-Guy-Admin/pull/867)) — @aguyshayb
 - feat(exercises): Let authors turn a geometry drawing into a proof ([#855](https://github.com/A-Guy-educ/A-Guy-Admin/pull/855)) — @aguyshayb
 - feat(proof): Link proof rows to the geometry sketch ([#844](https://github.com/A-Guy-educ/A-Guy-Admin/pull/844)) — @aguyshayb
 - feat(exercises): Add a number line to the axis block ([#842](https://github.com/A-Guy-educ/A-Guy-Admin/pull/842)) — @aguyshayb
