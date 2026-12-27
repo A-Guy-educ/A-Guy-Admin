@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- feat(lessons): Add recommended timing in the school year ([#868](https://github.com/A-Guy-educ/A-Guy-Admin/pull/868)) — @aguyshayb
 - feat(user-learning-states): Add learning-mode kind ([#867](https://github.com/A-Guy-educ/A-Guy-Admin/pull/867)) — @aguyshayb
 - feat(exercises): Let authors turn a geometry drawing into a proof ([#855](https://github.com/A-Guy-educ/A-Guy-Admin/pull/855)) — @aguyshayb
 - feat(proof): Link proof rows to the geometry sketch ([#844](https://github.com/A-Guy-educ/A-Guy-Admin/pull/844)) — @aguyshayb
