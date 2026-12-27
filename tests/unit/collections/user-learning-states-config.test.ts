@@ -36,6 +36,7 @@ describe('UserLearningStates collection', () => {
       'exercise',
       'lesson-chat',
       'exam-dates',
+      'learning-mode',
     ])
     expect(findField('key')).toMatchObject({ type: 'text', required: true })
     expect(findField('tenant')).toMatchObject({ type: 'relationship', relationTo: 'tenants' })
