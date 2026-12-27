@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- promote: dev -> main (v0.73.0) ([#870](https://github.com/A-Guy-educ/A-Guy-Admin/pull/870)) — @aguyshayb
 - chore: Release v0.73.0 ([#869](https://github.com/A-Guy-educ/A-Guy-Admin/pull/869)) — @aguyshayb
 ## [v0.73.0] - 2026-12-27
 
