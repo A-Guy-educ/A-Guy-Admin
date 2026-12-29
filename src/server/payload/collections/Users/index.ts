@@ -81,7 +81,7 @@ export const Users: CollectionConfig = {
       name: 'name',
       type: 'text',
     },
-    // firstName / lastName / phone / onboardingType — written by Web's /join.
+    // firstName / lastName / phone / city / onboardingType — written by Web's /join and /me.
     ...userJoinProfileFields,
     {
       name: 'role',

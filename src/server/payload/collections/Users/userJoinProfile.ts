@@ -1,18 +1,19 @@
 /**
- * Join-profile fields on Users: first/last name, mobile, and onboarding type.
+ * Join-profile fields on Users: first/last name, mobile, city, and onboarding type.
  *
- * Written by A-Guy-Web's /join page (students joining through their school)
- * straight to the `users` Mongo collection after Google sign-in — raw driver,
- * not Payload REST. Declared here so admins can see/edit them and so Payload's
- * full-doc save on admin edits doesn't drop them. Field names are a cross-repo
- * contract with Web (A-Guy-Web#1541).
+ * Written by A-Guy-Web's /join page (students joining through their school,
+ * after Google sign-in) and /me page (profile edits to firstName, lastName,
+ * phone and city, any of which may be null) straight to the `users` Mongo
+ * collection — raw driver, not Payload REST. Declared here so admins can
+ * see/edit them and so Payload's full-doc save on admin edits doesn't drop
+ * them. Field names are a cross-repo contract with Web (A-Guy-Web#1541).
  *
  * `onboardingType` records *how* the user signed up; it is separate from the
  * derived `segment` (class membership) — see ./userSegment.ts.
  *
  * @fileType collection-fields
  * @domain auth
- * @ai-summary Users join-profile fields (firstName, lastName, phone, onboardingType) and access
+ * @ai-summary Users join-profile fields (firstName, lastName, phone, city, onboardingType) and access
  */
 
 import type { FieldAccess, TextField, SelectField } from 'payload'
@@ -79,6 +80,14 @@ const phone: TextField = {
   access: { read: adminOrSelfField, create: adminOnlyField, update: adminOnlyField },
 }
 
+const city: TextField = {
+  name: 'city',
+  label: { en: 'City', he: 'עיר' },
+  type: 'text',
+  maxLength: 100,
+  access: { create: adminOnlyField, update: adminOnlyField },
+}
+
 // Set only by Web's /join. Blocked from REST/GraphQL create+update (like
 // signupSource) so the public signup POST / self-update can't forge it.
 const onboardingType: SelectField = {
@@ -95,4 +104,4 @@ const onboardingType: SelectField = {
   },
 }
 
-export const userJoinProfileFields = [firstName, lastName, phone, onboardingType]
+export const userJoinProfileFields = [firstName, lastName, phone, city, onboardingType]

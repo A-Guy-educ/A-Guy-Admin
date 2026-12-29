@@ -1,6 +1,6 @@
 /**
- * Join-profile fields on Users are written by A-Guy-Web's /join page via the
- * raw Mongo driver, so field names are a cross-repo contract. Phone is PII.
+ * Join-profile fields on Users are written by A-Guy-Web's /join and /me pages via
+ * the raw Mongo driver, so field names are a cross-repo contract. Phone is PII.
  */
 import { describe, expect, it } from 'vitest'
 import type { FieldAccess } from 'payload'
@@ -31,7 +31,7 @@ const NON_ADMINS = [AccountRole.Student, AccountRole.Teacher, AccountRole.Advanc
 
 describe('Users join-profile fields', () => {
   it('declares the stored fields Web writes', () => {
-    for (const name of ['firstName', 'lastName', 'phone', 'onboardingType']) {
+    for (const name of ['firstName', 'lastName', 'phone', 'city', 'onboardingType']) {
       const field = findField(name)
       expect(field, name).toBeDefined()
       expect(field?.virtual, name).toBeFalsy()
@@ -70,7 +70,7 @@ describe('Users join-profile fields', () => {
     })
   })
 
-  describe.each(['firstName', 'lastName', 'phone'])('%s write access', (name) => {
+  describe.each(['firstName', 'lastName', 'phone', 'city'])('%s write access', (name) => {
     const access = findField(name)?.access
 
     it('allows admins to create and update', () => {
