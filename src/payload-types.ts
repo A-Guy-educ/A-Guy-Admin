@@ -513,6 +513,7 @@ export interface User {
   firstName?: string | null;
   lastName?: string | null;
   phone?: string | null;
+  city?: string | null;
   /**
    * Set to B2B when the student joined through their school (/join). Empty = regular B2C onboarding.
    */
@@ -5264,6 +5265,7 @@ export interface UsersSelect<T extends boolean = true> {
   firstName?: T;
   lastName?: T;
   phone?: T;
+  city?: T;
   onboardingType?: T;
   role?: T;
   segment?: T;
