@@ -735,6 +735,22 @@ export interface Course {
   accessType: 'free' | 'mandatory' | 'gated' | 'paid';
   categories: (string | Category)[];
   /**
+   * Math topics taught in parallel in this course.
+   */
+  parallelTopics?:
+    | (
+        | 'algebra'
+        | 'geometry'
+        | 'functions'
+        | 'analytic-geometry'
+        | 'trigonometry'
+        | 'statistics'
+        | 'probability'
+        | 'sequences'
+        | 'calculus'
+      )[]
+    | null;
+  /**
    * AI system prompt for Ask tab chat in this course (uses default if not set)
    */
   prompt?: (string | null) | Prompt;
@@ -2056,6 +2072,34 @@ export interface Lesson {
      */
     weekIndex?: number | null;
   };
+  /**
+   * Main math topic this lesson belongs to.
+   */
+  parentTopic?:
+    | (
+        | 'algebra'
+        | 'geometry'
+        | 'functions'
+        | 'analytic-geometry'
+        | 'trigonometry'
+        | 'statistics'
+        | 'probability'
+        | 'sequences'
+        | 'calculus'
+      )
+    | null;
+  /**
+   * Stable uppercase key, e.g. PARALLELOGRAM. Web matches on it — keep it stable.
+   */
+  subtopic?: string | null;
+  /**
+   * Subtopic keys of related material (same uppercase format as subtopic).
+   */
+  relatedSubtopics?: string[] | null;
+  /**
+   * Extra search terms and alternative names students may search for.
+   */
+  searchAliases?: string[] | null;
   /**
    * Lessons students should complete before this lesson
    */
@@ -3423,9 +3467,9 @@ export interface UserLearningState {
    * The student this state belongs to
    */
   user: string | User;
-  kind: 'exercise' | 'lesson-chat' | 'exam-dates' | 'learning-mode';
+  kind: 'exercise' | 'lesson-chat' | 'exam-dates' | 'learning-mode' | 'teacher-feedback';
   /**
-   * Exercise id, `review-<exerciseId>`, lesson id, or (exam-dates) course id / `default-course`
+   * Exercise id, `review-<exerciseId>`, lesson id, (exam-dates) course id / `default-course`, or (teacher-feedback) course id
    */
   key: string;
   state?:
@@ -4724,6 +4768,7 @@ export interface CoursesSelect<T extends boolean = true> {
   isActive?: T;
   accessType?: T;
   categories?: T;
+  parallelTopics?: T;
   prompt?: T;
   courseContextText?: T;
   slug?: T;
@@ -4817,6 +4862,10 @@ export interface LessonsSelect<T extends boolean = true> {
         week?: T;
         weekIndex?: T;
       };
+  parentTopic?: T;
+  subtopic?: T;
+  relatedSubtopics?: T;
+  searchAliases?: T;
   prerequisites?: T;
   nextLessons?: T;
   promptOverride?: T;
