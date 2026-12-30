@@ -62,6 +62,8 @@ export const UserLearningStates: CollectionConfig = {
         { label: 'Exam dates', value: 'exam-dates' },
         // One per school student, key `student`; state: { mode: 'class' | 'solo' }
         { label: 'Learning mode', value: 'learning-mode' },
+        // One per student and course, key = course id; state: { attempt, sentence, cursors }
+        { label: 'Teacher feedback', value: 'teacher-feedback' },
       ],
     },
     {
@@ -70,7 +72,7 @@ export const UserLearningStates: CollectionConfig = {
       required: true,
       admin: {
         description:
-          'Exercise id, `review-<exerciseId>`, lesson id, or (exam-dates) course id / `default-course`',
+          'Exercise id, `review-<exerciseId>`, lesson id, (exam-dates) course id / `default-course`, or (teacher-feedback) course id',
       },
     },
     {

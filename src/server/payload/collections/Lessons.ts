@@ -21,6 +21,7 @@ import { publishedAndActive } from '../access/publishedAndActive'
 import { contentStatusFields } from '../fields/contentStatus'
 import { createdByField } from '../fields/createdBy'
 import { formatSlug, formatSlugAsync } from '../fields/formatSlug'
+import { lessonTopicFields } from '../fields/mathTopics'
 import { recommendedTimingField } from '../fields/recommendedTiming'
 import { translatedFromField } from '../fields/translatedFrom'
 import { isContentPromotionImportRequest } from '@/server/services/content-promotion/import-context'
@@ -589,6 +590,7 @@ export const Lessons: CollectionConfig = {
               },
             },
             recommendedTimingField,
+            ...lessonTopicFields,
             {
               name: 'prerequisites',
               type: 'relationship',
