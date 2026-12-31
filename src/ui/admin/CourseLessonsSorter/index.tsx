@@ -1,9 +1,24 @@
 'use client'
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useDocumentInfo, useForm, useTranslation } from '@payloadcms/ui'
-import { GripVertical, ChevronUp, ChevronDown, BookOpen, Pencil, ClipboardList } from 'lucide-react'
+import {
+  Archive,
+  GripVertical,
+  ChevronUp,
+  ChevronDown,
+  BookOpen,
+  Pencil,
+  ClipboardList,
+} from 'lucide-react'
 
+import {
+  isLessonVisible,
+  reorderVisibleLessons,
+  type LessonStatus,
+  type LessonType,
+  type LessonVisibility,
+} from './lessonVisibility'
 import { getStrings } from './strings'
 
 // Types for the Payload documents we fetch
@@ -15,13 +30,12 @@ interface ChapterDoc {
 }
 
 type ReviewStatus = 'red' | 'orange' | 'green'
-type LessonStatus = 'draft' | 'published' | 'archived'
 
 interface LessonDoc {
   id: string
   title: string
   intro?: string | null
-  type: 'learning' | 'practice' | 'exam'
+  type: LessonType
   order: number
   chapter: string | { id: string }
   status: LessonStatus
@@ -346,10 +360,35 @@ export const CourseLessonsSorter: React.FC = () => {
   const [dropTargetIdx, setDropTargetIdx] = useState<{ chapterId: string; idx: number } | null>(
     null,
   )
-  const [activeFilter, setActiveFilter] = useState<'all' | 'learning' | 'practice' | 'exam'>('all')
+  const [activeFilter, setActiveFilter] = useState<LessonVisibility['typeFilter']>('all')
+  const [showArchived, setShowArchived] = useState(false)
+
+  const visibility = useMemo<LessonVisibility>(
+    () => ({ typeFilter: activeFilter, showArchived }),
+    [activeFilter, showArchived],
+  )
+
+  const archivedCount = useMemo(
+    () => chapters.flatMap((g) => g.lessons).filter((l) => l.status === 'archived').length,
+    [chapters],
+  )
+
+  // Chapters after the archived toggle; a chapter left with no lessons is dropped,
+  // matching how chapters without lessons are already omitted on load.
+  const shownChapters = useMemo(
+    () =>
+      chapters
+        .map((g) => ({
+          ...g,
+          lessons: g.lessons.filter((l) => isLessonVisible(l, { typeFilter: 'all', showArchived })),
+        }))
+        .filter((g) => g.lessons.length > 0),
+    [chapters, showArchived],
+  )
 
   // Per-type running index across all chapters in course order.
   // Numbering does not reset between chapters and is independent per type.
+  // Hidden archived lessons are skipped so the visible numbers have no gaps.
   const typeIndexByLessonId = useMemo(() => {
     const map = new Map<string, number>()
     const counters: Record<'learning' | 'practice' | 'exam', number> = {
@@ -357,18 +396,19 @@ export const CourseLessonsSorter: React.FC = () => {
       practice: 0,
       exam: 0,
     }
-    for (const group of chapters) {
+    for (const group of shownChapters) {
       for (const lesson of group.lessons) {
         counters[lesson.type] += 1
         map.set(lesson.id, counters[lesson.type])
       }
     }
     return map
-  }, [chapters])
+  }, [shownChapters])
 
-  // Keep a ref to the latest chapters state so moveLesson can access it without stale-closure issues
+  // Keep a ref to the latest chapters state so moveLesson can access it without stale-closure issues.
+  // Layout effect: the ref must be current before the rows can be clicked.
   const chaptersRef = useRef<GroupedChapter[]>([])
-  useEffect(() => {
+  useLayoutEffect(() => {
     chaptersRef.current = chapters
   }, [chapters])
 
@@ -443,18 +483,21 @@ export const CourseLessonsSorter: React.FC = () => {
     fetchData()
   }, [id, s.failedToLoad])
 
-  // Move lesson within chapter using chevron buttons or drag-and-drop
+  // Move lesson within chapter using chevron buttons or drag-and-drop.
+  // toVisibleIdx is a position among the rows on screen, not in the full list.
   const moveLesson = useCallback(
-    async (chapterId: string, fromIdx: number, toIdx: number) => {
-      if (toIdx < 0) return
-
+    async (chapterId: string, lessonId: string, toVisibleIdx: number) => {
       // Read from ref to avoid stale-closure issues with rapid calls
       const currentGroup = chaptersRef.current.find((g) => g.chapter.id === chapterId)
       if (!currentGroup) return
 
-      const reorderedLessons = [...currentGroup.lessons]
-      const [moved] = reorderedLessons.splice(fromIdx, 1)
-      reorderedLessons.splice(toIdx, 0, moved)
+      const reorderedLessons = reorderVisibleLessons(
+        currentGroup.lessons,
+        visibility,
+        lessonId,
+        toVisibleIdx,
+      )
+      if (!reorderedLessons) return
 
       // Snapshot prev state for rollback on PATCH failure
       const snapshot = chaptersRef.current
@@ -488,7 +531,7 @@ export const CourseLessonsSorter: React.FC = () => {
         setChapters(snapshot)
       }
     },
-    [s.failedToReorder, setModified],
+    [s.failedToReorder, setModified, visibility],
   )
 
   // Cycle a lesson's review dot: red → orange → green → red
@@ -555,15 +598,9 @@ export const CourseLessonsSorter: React.FC = () => {
 
       if (!dragLessonId || !dragChapterId || dragChapterId !== chapterId) return
 
-      const group = chapters.find((g) => g.chapter.id === chapterId)
-      if (!group) return
-
-      const fromIdx = group.lessons.findIndex((l) => l.id === dragLessonId)
-      if (fromIdx === -1 || fromIdx === toIdx) return
-
-      moveLesson(chapterId, fromIdx, toIdx)
+      moveLesson(chapterId, dragLessonId, toIdx)
     },
-    [dragLessonId, dragChapterId, chapters, moveLesson],
+    [dragLessonId, dragChapterId, moveLesson],
   )
 
   const handleDragEnd = useCallback(() => {
@@ -646,12 +683,22 @@ export const CourseLessonsSorter: React.FC = () => {
           <ClipboardList size={12} />
           {s.exam}
         </button>
+        <button
+          type="button"
+          aria-pressed={showArchived}
+          style={{ ...filterBtnStyle(showArchived), marginInlineStart: 'auto' }}
+          onClick={() => setShowArchived((prev) => !prev)}
+        >
+          <Archive size={12} />
+          {s.showArchived} ({archivedCount})
+        </button>
       </div>
 
-      {chapters.map((group) => {
-        const { chapter, lessons: allLessons } = group
-        const lessons =
-          activeFilter === 'all' ? allLessons : allLessons.filter((l) => l.type === activeFilter)
+      {shownChapters.length === 0 && <div style={stateMessageStyle}>{s.allArchived}</div>}
+
+      {shownChapters.map((group) => {
+        const { chapter } = group
+        const lessons = group.lessons.filter((l) => isLessonVisible(l, visibility))
 
         return (
           <div key={chapter.id}>
@@ -769,7 +816,7 @@ export const CourseLessonsSorter: React.FC = () => {
                   {/* Chevron up */}
                   <button
                     type="button"
-                    onClick={() => moveLesson(chapter.id, idx, idx - 1)}
+                    onClick={() => moveLesson(chapter.id, lesson.id, idx - 1)}
                     disabled={idx === 0}
                     style={chevronBtnStyle(idx === 0)}
                     title={s.moveUp}
@@ -780,7 +827,7 @@ export const CourseLessonsSorter: React.FC = () => {
                   {/* Chevron down */}
                   <button
                     type="button"
-                    onClick={() => moveLesson(chapter.id, idx, idx + 1)}
+                    onClick={() => moveLesson(chapter.id, lesson.id, idx + 1)}
                     disabled={idx === lessons.length - 1}
                     style={chevronBtnStyle(idx === lessons.length - 1)}
                     title={s.moveDown}
