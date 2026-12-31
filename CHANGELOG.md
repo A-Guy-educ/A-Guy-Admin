@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- chore: Release v0.74.0 ([#879](https://github.com/A-Guy-educ/A-Guy-Admin/pull/879)) — @aguyshayb
 ## [v0.74.0] - 2026-12-31
 
 - feat(course-lessons): Hide archived lessons behind a toggle ([#878](https://github.com/A-Guy-educ/A-Guy-Admin/pull/878)) — @aguyshayb
