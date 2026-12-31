@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- feat(course-lessons): Hide archived lessons behind a toggle ([#878](https://github.com/A-Guy-educ/A-Guy-Admin/pull/878)) — @aguyshayb
 - feat(content): Add math topic taxonomy fields ([#876](https://github.com/A-Guy-educ/A-Guy-Admin/pull/876)) — @aguyshayb
 - feat(users): Add city to the join-profile fields ([#874](https://github.com/A-Guy-educ/A-Guy-Admin/pull/874)) — @aguyshayb
 - promote: dev -> main (v0.73.0) ([#870](https://github.com/A-Guy-educ/A-Guy-Admin/pull/870)) — @aguyshayb
