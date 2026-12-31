@@ -17,6 +17,7 @@ import { publishedAndActive } from '../access/publishedAndActive'
 import { contentStatusFields } from '../fields/contentStatus'
 import { createdByField } from '../fields/createdBy'
 import { formatSlug } from '../fields/formatSlug'
+import { parallelTopicsField } from '../fields/mathTopics'
 import { translatedFromField } from '../fields/translatedFrom'
 import { cascadeAdminTitle } from '../hooks/courses/cascadeAdminTitle'
 import { cleanupOrphanEntitlements } from '../hooks/courses/cleanupOrphanEntitlements'
@@ -195,6 +196,7 @@ export const Courses: CollectionConfig = {
         position: 'sidebar',
       },
     },
+    parallelTopicsField,
     {
       name: 'prompt',
       type: 'relationship',

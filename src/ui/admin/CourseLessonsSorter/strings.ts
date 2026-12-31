@@ -13,6 +13,8 @@ interface Strings {
   practice: string
   exam: string
   filterAll: string
+  showArchived: string
+  allArchived: string
   loading: string
   noLessons: string
   moveUp: string
@@ -37,6 +39,8 @@ const EN: Strings = {
   practice: 'Practice',
   exam: 'Exam',
   filterAll: 'All',
+  showArchived: 'Show archived',
+  allArchived: 'All lessons in this course are archived.',
   loading: 'Loading lessons...',
   noLessons: 'No lessons yet.',
   moveUp: 'Move up',
@@ -61,6 +65,8 @@ const HE: Strings = {
   practice: 'תרגול',
   exam: 'מבחן',
   filterAll: 'הכל',
+  showArchived: 'הצג שיעורים בארכיון',
+  allArchived: 'כל השיעורים בקורס נמצאים בארכיון.',
   loading: 'טוען שיעורים...',
   noLessons: 'אין שיעורים עדיין.',
   moveUp: 'העלה',
