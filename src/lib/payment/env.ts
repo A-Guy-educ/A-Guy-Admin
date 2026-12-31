@@ -55,6 +55,14 @@ export interface PaymentEnv {
    * identical to today's shape until live-tested.
    */
   tranzillaUseDirectng: boolean
+  /**
+   * When `true`, the Tranzilla webhook REJECTS bodies without a valid
+   * `response_hash` (hard fail) instead of log-and-accept. Default `false`
+   * preserves today's behaviour until the merchant enables response_hash
+   * signing on the fxpaguy terminal — flip to `true` in production env
+   * once Tranzilla confirms signing is on. See #845.
+   */
+  tranzillaRequireSignature: boolean
 }
 
 const STRIPE_REQUIRED = ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET'] as const
@@ -153,6 +161,7 @@ export function getPaymentEnv(): PaymentEnv {
     tranzillaSandbox: process.env.TRANZILLA_SANDBOX !== 'false',
     tranzillaHandShakeEnabled: process.env.TRANZILLA_HAND_SHAKE_ENABLED === 'true',
     tranzillaUseDirectng: process.env.TRANZILLA_USE_DIRECTNG === 'true',
+    tranzillaRequireSignature: process.env.TRANZILLA_REQUIRE_SIGNATURE === 'true',
   }
 
   return validatedEnv
