@@ -2,13 +2,16 @@
 
 ## [Unreleased]
 
+## [v0.74.0] - 2026-12-31
+
 - feat(course-lessons): Hide archived lessons behind a toggle ([#878](https://github.com/A-Guy-educ/A-Guy-Admin/pull/878)) — @aguyshayb
 - feat(content): Add math topic taxonomy fields ([#876](https://github.com/A-Guy-educ/A-Guy-Admin/pull/876)) — @aguyshayb
 - feat(users): Add city to the join-profile fields ([#874](https://github.com/A-Guy-educ/A-Guy-Admin/pull/874)) — @aguyshayb
-- promote: dev -> main (v0.73.0) ([#870](https://github.com/A-Guy-educ/A-Guy-Admin/pull/870)) — @aguyshayb
-- chore: Release v0.73.0 ([#869](https://github.com/A-Guy-educ/A-Guy-Admin/pull/869)) — @aguyshayb
+
 ## [v0.73.0] - 2026-12-27
 
+- promote: dev -> main (v0.73.0) ([#870](https://github.com/A-Guy-educ/A-Guy-Admin/pull/870)) — @aguyshayb
+- chore: Release v0.73.0 ([#869](https://github.com/A-Guy-educ/A-Guy-Admin/pull/869)) — @aguyshayb
 - feat(lessons): Add recommended timing in the school year ([#868](https://github.com/A-Guy-educ/A-Guy-Admin/pull/868)) — @aguyshayb
 - feat(user-learning-states): Add learning-mode kind ([#867](https://github.com/A-Guy-educ/A-Guy-Admin/pull/867)) — @aguyshayb
 - feat(exercises): Let authors turn a geometry drawing into a proof ([#855](https://github.com/A-Guy-educ/A-Guy-Admin/pull/855)) — @aguyshayb
